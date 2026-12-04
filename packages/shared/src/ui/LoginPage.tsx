@@ -2,7 +2,10 @@ import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, LockKeyhole, Smartphone } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
+import { PasswordInput } from "./PasswordInput";
 import { ThemeToggle } from "./ThemeToggle";
+import { LanguageToggle } from "./LanguageToggle";
+import { useLanguage } from "../i18n/LanguageProvider";
 
 interface LoginPageProps {
   audience: "owner" | "staff";
@@ -10,7 +13,8 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ audience, subtitle }: LoginPageProps) {
-  const { login } = useAuth();
+  const { login, startDemo } = useAuth();
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +42,7 @@ export function LoginPage({ audience, subtitle }: LoginPageProps) {
           <span className="brand-mark"><Smartphone size={19} /></span>
           <span>WAWAN<span className="brand-accent">CELL</span></span>
         </a>
-        <ThemeToggle />
+        <div className="topbar-actions"><LanguageToggle /><ThemeToggle /></div>
       </header>
 
       <motion.section
@@ -47,28 +51,26 @@ export function LoginPage({ audience, subtitle }: LoginPageProps) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
       >
-        <div className="eyebrow"><span className="status-dot" /> PORTAL {audience.toUpperCase()}</div>
-        <h1>Selamat datang<span className="brand-accent">.</span></h1>
-        <p className="muted">{subtitle}</p>
+        <div className="eyebrow"><span className="status-dot" /> {t(audience === "owner" ? "PORTAL OWNER" : "PORTAL STAFF")}</div>
+        <h1>{t("Selamat datang")}<span className="brand-accent">.</span></h1>
+        <p className="muted">{t(subtitle)}</p>
         <form className="login-form" onSubmit={handleSubmit}>
-          <label className="field-label" htmlFor={`${audience}-email`}>Email</label>
+          <label className="field-label" htmlFor={`${audience}-email`}>{t("Email")}</label>
           <input
             id={`${audience}-email`}
             className="text-input"
             type="email"
             autoComplete="username"
-            placeholder="nama@email.com"
+            placeholder={t("nama@email.com")}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-          <label className="field-label" htmlFor={`${audience}-password`}>Kata sandi</label>
-          <input
+          <label className="field-label" htmlFor={`${audience}-password`}>{t("Kata sandi")}</label>
+          <PasswordInput
             id={`${audience}-password`}
-            className="text-input"
-            type="password"
             autoComplete="current-password"
-            placeholder="Masukkan kata sandi"
+            placeholder={t("Masukkan kata sandi")}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
@@ -76,11 +78,16 @@ export function LoginPage({ audience, subtitle }: LoginPageProps) {
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button login-submit" type="submit" disabled={submitting}>
             <LockKeyhole size={17} />
-            {submitting ? "Memverifikasi..." : "Masuk ke akun"}
+            {submitting ? t("Memverifikasi...") : t("Masuk ke akun")}
             {!submitting && <ArrowRight size={17} className="button-end-icon" />}
           </button>
         </form>
-        <p className="login-footnote">Akses hanya diberikan oleh administrator Wawancellcomp.</p>
+        <div className="login-demo-divider"><span>{t("atau")}</span></div>
+        <button type="button" className="secondary-button login-demo-button" onClick={() => startDemo(audience)}>
+          {t("Jelajahi demo tamu")}
+        </button>
+        <p className="login-footnote">{t("Demo hanya menggunakan data contoh lokal dan tidak menyimpan perubahan.")}</p>
+        <p className="login-footnote">{t("Akses hanya diberikan oleh administrator Wawancellcomp.")}</p>
       </motion.section>
       <footer className="login-footer">Wawancellcomp <span>·</span> Sistem operasional</footer>
     </main>

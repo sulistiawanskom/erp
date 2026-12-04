@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Activity,
   ArrowUpRight,
@@ -10,29 +10,50 @@ import {
   CalendarCheck,
   ClipboardList,
   CircleDollarSign,
+  ChevronLeft,
+  ChevronRight,
   LayoutDashboard,
   LogOut,
-  Menu,
   Plus,
   ShieldCheck,
   MapPin,
   Users,
-  X
+  UserRound
 } from "lucide-react";
-import { GuidePage, LoginPage, OperationsWorkspace, ThemeToggle, useAuth } from "@wawancellcomp/shared";
+import {
+  AccountProfile,
+  DemoWorkspace,
+  DevicePermissionsModal,
+  GuidePage,
+  LanguageToggle,
+  LoginPage,
+  OperationsWorkspace,
+  ThemeToggle,
+  useAuth,
+  useLanguage
+} from "@wawancellcomp/shared";
 import { EmployeeManagement } from "./features/employees/EmployeeManagement";
 import { AttendanceSettingsPage } from "./features/attendance/AttendanceSettings";
 import { OwnerTasks } from "./features/tasks/OwnerTasks";
 
-type OwnerSection = "overview" | "employees" | "attendance" | "tasks" | "operations" | "guide";
+type OwnerSection = "overview" | "employees" | "attendance" | "tasks" | "operations" | "guide" | "profile";
 
 export default function App() {
-  const { user, profile, loading, logout, error } = useAuth();
+  const { user, profile, loading, logout, error, demoAudience } = useAuth();
+  const { t } = useLanguage();
   const [section, setSection] = useState<OwnerSection>("overview");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("wawancellcomp-owner-sidebar-collapsed") === "true");
+
+  useEffect(() => {
+    localStorage.setItem("wawancellcomp-owner-sidebar-collapsed", String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
+  if (demoAudience === "owner") {
+    return <DemoWorkspace audience="owner" onExit={() => void logout()} />;
+  }
 
   if (loading) {
-    return <div className="full-screen-loader"><span className="loader-ring" />Memuat sesi...</div>;
+    return <div className="full-screen-loader"><span className="loader-ring" />{t("Memuat sesi...")}</div>;
   }
 
   if (!user) {
@@ -44,13 +65,13 @@ export default function App() {
       <main className="access-denied">
         <div className="glass-panel access-card">
           <ShieldCheck size={30} />
-          <h1>Akses owner diperlukan</h1>
-          <p className="muted">{error || "Akun ini belum terdaftar sebagai owner. Hubungi administrator."}</p>
+          <h1>{t("Akses owner diperlukan")}</h1>
+          <p className="muted">{error || t("Akun ini belum terdaftar sebagai owner. Hubungi administrator.")}</p>
           <p className="muted">
-            Email: <code>{user.email ?? "Tidak tersedia"}</code><br />
+            {t("Email")}: <code>{user.email ?? t("Tidak tersedia")}</code><br />
             UID: <code>{user.uid}</code>
           </p>
-          <button className="secondary-button" onClick={() => void logout()}><LogOut size={16} /> Keluar</button>
+          <button className="secondary-button" onClick={() => void logout()}><LogOut size={16} /> {t("Keluar")}</button>
         </div>
       </main>
     );
@@ -62,45 +83,51 @@ export default function App() {
     { id: "attendance" as const, label: "Presensi & lokasi", icon: MapPin },
     { id: "tasks" as const, label: "Manajemen tugas", icon: ClipboardList },
     { id: "operations" as const, label: "Operasional", icon: Boxes },
-    { id: "guide" as const, label: "Panduan & istilah", icon: BookOpen }
+    { id: "guide" as const, label: "Panduan & istilah", icon: BookOpen },
+    { id: "profile" as const, label: "Profil saya", icon: UserRound }
   ];
   const sectionLabels: Record<OwnerSection, string> = {
-    overview: "Ringkasan",
-    employees: "Karyawan",
-    attendance: "Presensi & lokasi",
-    tasks: "Manajemen tugas",
-    operations: "Modul operasional",
-    guide: "Panduan & istilah"
+    overview: t("Ringkasan"),
+    employees: t("Manajemen karyawan"),
+    attendance: t("Presensi & lokasi"),
+    tasks: t("Manajemen tugas"),
+    operations: t("Modul operasional"),
+    guide: t("Panduan & istilah"),
+    profile: t("Profil saya")
   };
 
   return (
-    <div className="app-shell">
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.button
-            className="mobile-backdrop"
-            aria-label="Tutup menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
-        <a className="brand-lockup sidebar-brand" href="#">
-          <span className="brand-mark"><BriefcaseBusiness size={19} /></span>
-          <span>WAWAN<span className="brand-accent">CELL</span></span>
-        </a>
-        <div className="sidebar-caption">WORKSPACE</div>
+    <div className={`app-shell ${sidebarCollapsed ? "app-shell-collapsed" : ""}`}>
+      <motion.aside
+        className={`sidebar ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
+        animate={{ width: sidebarCollapsed ? 76 : 250 }}
+        transition={{ duration: 0.22, ease: "easeInOut" }}
+      >
+        <div className="sidebar-header">
+          <a className="brand-lockup sidebar-brand" href="#">
+            <span className="brand-mark"><BriefcaseBusiness size={19} /></span>
+            <span className="sidebar-brand-text">WAWAN<span className="brand-accent">CELL</span></span>
+          </a>
+          <button
+            type="button"
+            className="icon-button sidebar-collapse-button"
+            aria-label={sidebarCollapsed ? "Perluas sidebar" : "Kecilkan sidebar"}
+            title={sidebarCollapsed ? "Perluas sidebar" : "Kecilkan sidebar"}
+            onClick={() => setSidebarCollapsed((current) => !current)}
+          >
+            {sidebarCollapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+          </button>
+        </div>
+        <div className="sidebar-caption">{t("WORKSPACE")}</div>
         <nav className="sidebar-nav" aria-label="Navigasi owner">
           {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               className={`nav-link ${section === id ? "nav-link-active" : ""}`}
-              onClick={() => { setSection(id); setMobileMenuOpen(false); }}
+              title={sidebarCollapsed ? t(label) : undefined}
+              onClick={() => setSection(id)}
             >
-              <Icon size={18} /><span>{label}</span>
+              <Icon size={18} /><span>{t(label)}</span>
               {id === "employees" && <ArrowUpRight size={14} className="nav-trailing" />}
             </button>
           ))}
@@ -108,23 +135,31 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="account-chip">
             <div className="avatar">{(profile.name || "O").slice(0, 1).toUpperCase()}</div>
-            <div className="account-copy"><strong>{profile.name || "Owner"}</strong><span>Owner</span></div>
+            <div className="account-copy"><strong>{profile.name || t("Owner")}</strong><span>{t("Owner")}</span></div>
             <BadgeCheck size={16} className="verified-icon" />
           </div>
-        </div>
-      </aside>
-
-      <main className="main-panel">
-        <header className="topbar">
-          <button className="icon-button mobile-menu-button" onClick={() => setMobileMenuOpen(true)} aria-label="Buka menu">
-            <Menu size={19} />
+          <button type="button" className="secondary-button sidebar-logout" onClick={() => void logout()}>
+            <LogOut size={15} /><span>{t("Keluar")}</span>
           </button>
-          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-separator">/</span><strong>{sectionLabels[section]}</strong></div>
-          <div className="topbar-actions"><span className="live-indicator"><i /> Sinkronisasi aktif</span><ThemeToggle /></div>
+        </div>
+      </motion.aside>
+
+      <main className={`main-panel ${sidebarCollapsed ? "main-panel-collapsed" : ""}`}>
+        <header className="topbar">
+          <div className="breadcrumb"><span>{t("Workspace")}</span><span className="breadcrumb-separator">/</span><strong>{sectionLabels[section]}</strong></div>
+          <div className="topbar-actions">
+            <span className="live-indicator"><i /> {t("Sinkronisasi aktif")}</span>
+            <DevicePermissionsModal audience="owner" />
+            <LanguageToggle />
+            <ThemeToggle />
+            <button type="button" className="secondary-button topbar-logout" onClick={() => void logout()}><LogOut size={15} /><span>{t("Keluar")}</span></button>
+          </div>
         </header>
         <div className="content-area">
           {error && <div className="inline-notice" role="alert"><ShieldCheck size={16} /> {error}</div>}
-          {section === "overview" ? (
+          {section === "profile" ? (
+            <AccountProfile authUser={user} profile={profile} audience="owner" />
+          ) : section === "overview" ? (
             <OwnerOverview
               name={profile.name || "Owner"}
               onManageEmployees={() => setSection("employees")}
@@ -158,8 +193,11 @@ interface OwnerOverviewProps {
 }
 
 function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTasks, onManageOperations }: OwnerOverviewProps) {
+  const { language, t } = useLanguage();
   const hour = new Date().getHours();
-  const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 19 ? "Selamat sore" : "Selamat malam";
+  const greeting = language === "en"
+    ? hour < 11 ? "Good morning" : hour < 15 ? "Good afternoon" : hour < 19 ? "Good evening" : "Good evening"
+    : hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 19 ? "Selamat sore" : "Selamat malam";
 
   return (
     <motion.div className="page-stack" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -167,18 +205,18 @@ function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTa
         <div>
           <div className="eyebrow"><span className="status-dot" /> OWNER CONSOLE</div>
           <h1>{greeting}, {name}<span className="brand-accent">.</span></h1>
-          <p className="muted">Semua operasional dimulai dari sini.</p>
+          <p className="muted">{t("Semua operasional dimulai dari sini.")}</p>
         </div>
-        <button className="primary-button" onClick={onManageEmployees}><Plus size={17} /> Tambah karyawan</button>
+        <button className="primary-button" onClick={onManageEmployees}><Plus size={17} /> {t("Tambah karyawan")}</button>
       </section>
 
       <section className="welcome-panel glass-panel">
         <div className="welcome-copy">
           <div className="welcome-icon"><Activity size={20} /></div>
-          <div className="eyebrow">RUANG KENDALI USAHA</div>
-          <h2>Bisnis lebih teratur,<br /><span className="brand-accent">mulai dari tim yang tepat.</span></h2>
-          <p className="muted">Atur akses dan tanggung jawab setiap karyawan langsung dari satu tempat.</p>
-          <button className="text-button" onClick={onManageEmployees}>Kelola tim <ArrowUpRight size={16} /></button>
+          <div className="eyebrow">{t("RUANG KENDALI USAHA")}</div>
+          <h2>{t("Bisnis lebih teratur,")}<br /><span className="brand-accent">{t("mulai dari tim yang tepat.")}</span></h2>
+          <p className="muted">{t("Atur akses dan tanggung jawab setiap karyawan langsung dari satu tempat.")}</p>
+          <button className="text-button" onClick={onManageEmployees}>{t("Kelola tim")} <ArrowUpRight size={16} /></button>
         </div>
         <div className="welcome-visual" aria-hidden="true">
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
@@ -187,26 +225,26 @@ function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTa
         </div>
       </section>
 
-      <div className="section-title-row"><div><h2>Mulai kelola</h2><p className="muted">Akses cepat ke alat utama Anda.</p></div></div>
+      <div className="section-title-row"><div><h2>{t("Mulai kelola")}</h2><p className="muted">{t("Akses cepat ke alat utama Anda.")}</p></div></div>
       <section className="quick-grid">
         <button className="quick-card glass-panel" onClick={onManageEmployees}>
           <span className="quick-icon"><Users size={19} /></span>
-          <span><strong>Manajemen karyawan</strong><small>Atur akun, peran, dan hak akses</small></span>
+          <span><strong>{t("Manajemen karyawan")}</strong><small>{t("Atur akun, peran, dan hak akses")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
         <button className="quick-card glass-panel" onClick={onManageAttendance}>
           <span className="quick-icon"><CalendarCheck size={19} /></span>
-          <span><strong>Pengaturan presensi</strong><small>Lokasi toko, radius, dan jenis presensi</small></span>
+          <span><strong>{t("Pengaturan presensi")}</strong><small>{t("Lokasi toko, radius, dan jenis presensi")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
         <button className="quick-card glass-panel" onClick={onManageTasks}>
           <span className="quick-icon"><ClipboardList size={19} /></span>
-          <span><strong>Manajemen tugas</strong><small>Buat tugas dan tinjau bukti karyawan</small></span>
+          <span><strong>{t("Manajemen tugas")}</strong><small>{t("Buat tugas dan tinjau bukti karyawan")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
         <button className="quick-card glass-panel" onClick={onManageOperations}>
           <span className="quick-icon"><CircleDollarSign size={19} /></span>
-          <span><strong>Modul operasional</strong><small>Kas, stok, servis, dan pemesanan</small></span>
+          <span><strong>{t("Modul operasional")}</strong><small>{t("Kas, stok, servis, dan pemesanan")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
       </section>

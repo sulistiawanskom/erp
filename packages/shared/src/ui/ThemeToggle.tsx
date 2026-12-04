@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageProvider";
 
 type Theme = "light" | "dark";
 
 export function ThemeToggle() {
+  const { t } = useLanguage();
   const [theme, setTheme] = useState<Theme>(() => {
     const savedTheme = localStorage.getItem("wawancellcomp-theme");
     return savedTheme === "light" ? "light" : "dark";
@@ -19,7 +21,7 @@ export function ThemeToggle() {
     <button
       type="button"
       className="icon-button"
-      aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+      aria-label={t(theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap")}
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
     >
       <Icon size={18} />

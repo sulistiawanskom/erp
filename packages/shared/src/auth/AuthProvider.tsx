@@ -19,9 +19,11 @@ import { EMPTY_PERMISSIONS, type UserProfile } from "../types";
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  demoAudience: "owner" | "staff" | null;
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
+  startDemo: (audience: "owner" | "staff") => void;
   logout: () => Promise<void>;
 }
 
@@ -45,6 +47,7 @@ function isConfiguredOwnerEmail(email: string | null): boolean {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [demoAudience, setDemoAudience] = useState<"owner" | "staff" | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +65,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       profileUnsubscribe = undefined;
       setUser(nextUser);
       setProfile(null);
+      if (nextUser) setDemoAudience(null);
       setError(null);
       if (!nextUser || !db) {
         setLoading(false);
@@ -111,6 +115,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
               name: typeof data.name === "string" ? data.name : "",
               whatsapp: typeof data.whatsapp === "string" ? data.whatsapp : "",
               role: typeof data.role === "string" ? data.role : ownerAccount ? "Owner" : "",
+              title: typeof data.title === "string" ? data.title : "",
+              profilePhotoUrl: typeof data.profilePhotoUrl === "string" ? data.profilePhotoUrl : "",
+              coverPhotoUrl: typeof data.coverPhotoUrl === "string" ? data.coverPhotoUrl : "",
+              address: typeof data.address === "string" ? data.address : "",
+              birthDate: typeof data.birthDate === "string" ? data.birthDate : "",
+              emergencyContactName: typeof data.emergencyContactName === "string" ? data.emergencyContactName : "",
+              emergencyContactPhone: typeof data.emergencyContactPhone === "string" ? data.emergencyContactPhone : "",
+              socialLinks: Array.isArray(data.socialLinks)
+                ? data.socialLinks.filter((link): link is { platform: string; url: string } =>
+                  typeof link === "object"
+                  && link !== null
+                  && "platform" in link
+                  && typeof link.platform === "string"
+                  && "url" in link
+                  && typeof link.url === "string"
+                ).slice(0, 6)
+                : [],
+              createdAt: data.createdAt,
               accountType: ownerAccount || data.accountType === "owner" ? "owner" : "staff",
               permissions: { ...EMPTY_PERMISSIONS, ...data.permissions }
             });
@@ -136,6 +158,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     () => ({
       user,
       profile,
+      demoAudience,
       loading,
       error,
       async login(email, password) {
@@ -145,11 +168,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setError(null);
         await signInWithEmailAndPassword(auth, email.trim(), password);
       },
+      startDemo(audience) {
+        setDemoAudience(audience);
+      },
       async logout() {
+        setDemoAudience(null);
         if (auth) await signOut(auth);
       }
     }),
-    [user, profile, loading, error]
+    [user, profile, demoAudience, loading, error]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
