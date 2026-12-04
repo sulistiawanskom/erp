@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080c12" />
+    <title>Wawancellcomp · Workspace</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { display: grid; min-height: 100vh; margin: 0; place-items: center; padding: 24px; color: #edf3fa; background: radial-gradient(ellipse at 50% 0, #12332c, #080c12 56%); font-family: Inter, system-ui, sans-serif; }
+      main { width: min(100%, 720px); padding: 46px; border: 1px solid #ffffff1b; border-radius: 24px; background: #111823c7; backdrop-filter: blur(20px); }
+      .brand { color: #73e1bd; font-size: 11px; font-weight: 750; letter-spacing: .18em; }
+      h1 { margin: 18px 0 8px; font-size: clamp(32px, 7vw, 52px); letter-spacing: -.05em; }
+      p { color: #8795a7; font-size: 14px; line-height: 1.65; }
+      nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 30px; }
+      a { display: flex; min-height: 60px; align-items: center; justify-content: space-between; padding: 0 17px; border: 1px solid #ffffff1b; border-radius: 13px; color: #edf3fa; background: #ffffff08; font-size: 13px; font-weight: 650; text-decoration: none; transition: .2s; }
+      a:hover { border-color: #73e1bd66; background: #73e1bd12; }
+      a span { color: #73e1bd; }
+      @media (max-width: 500px) { main { padding: 30px 22px; } nav { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">WAWANCELLCOMP · WORKSPACE</div>
+      <h1>Semua operasional,<br />satu ruang<span style="color:#73e1bd">.</span></h1>
+      <p>Pilih portal untuk melanjutkan. Akses setiap akun dilindungi Firebase Authentication dan Firestore Rules.</p>
+      <nav>
+        <a href="./owner/">Portal Owner <span>↗</span></a>
+        <a href="./staff/">Portal Karyawan <span>↗</span></a>
+      </nav>
+    </main>
+  </body>
+</html>

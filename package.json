@@ -1,0 +1,24 @@
+{
+  "name": "wawancellcomp",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/owner",
+    "apps/staff",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n owner,staff -c cyan,magenta \"npm run dev --workspace @wawancellcomp/owner\" \"npm run dev --workspace @wawancellcomp/staff\"",
+    "dev:owner": "npm run dev --workspace @wawancellcomp/owner",
+    "dev:staff": "npm run dev --workspace @wawancellcomp/staff",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.6.3",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}
