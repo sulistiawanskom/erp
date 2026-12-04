@@ -65,31 +65,10 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
 
 ## Setup Firebase awal
 
-1. Di Firebase Console, aktifkan metode **Authentication → Email/Password** dan buat akun owner pertama melalui Firebase Console (bukan melalui UI aplikasi).
-2. Buat Firestore Database. Dapatkan UID akun owner dari Authentication.
-3. Buat dokumen `users/{OWNER_UID}` secara manual di Firestore dengan data seperti berikut:
-
-   ```json
-   {
-     "uid": "OWNER_UID",
-     "email": "EMAIL_OWNER",
-     "name": "NAMA_OWNER",
-     "whatsapp": "NOMOR_WA_OWNER",
-     "role": "Owner",
-     "accountType": "owner",
-     "permissions": {
-       "viewCash": true,
-       "inputCash": true,
-       "manageStock": true,
-       "manageServices": true,
-       "manageOrders": true,
-       "managePurchases": true
-     }
-   }
-   ```
-
-   Ganti nilai placeholder dengan data milik Anda. UID dokumen harus sama dengan UID akun Authentication.
-4. Sebelum memasang `firestore.rules`, ganti `REPLACE_WITH_OWNER_UID` dengan UID owner tersebut. Terapkan aturan melalui Firebase Console → Firestore Database → Rules. Jangan memublikasikan aturan dengan placeholder yang belum diganti.
+1. Di Firebase Console, aktifkan metode **Authentication → Email/Password** dan buat akun owner melalui Firebase Console (bukan melalui UI aplikasi) dengan email `admin@wawancellcomp.my.id`.
+2. Buat Firestore Database. Saat email owner tersebut login, aplikasi otomatis membuat atau memperbarui `users/{uid}`; dokumen UID tidak perlu dibuat manual.
+3. Pastikan `VITE_OWNER_EMAIL=admin@wawancellcomp.my.id` ada di `.env.local`. Untuk GitHub Pages, tambahkan nilai yang sama sebagai Actions Variable `VITE_OWNER_EMAIL`.
+4. Terapkan `firestore.rules` melalui Firebase Console → Firestore Database → Rules. Fungsi `isOwner()` menggunakan email Auth; jika email owner diganti, samakan nilainya di `.env.local`, GitHub Actions Variables, dan `firestore.rules`.
    Alternatif melalui Firebase CLI setelah memilih project yang benar: `firebase deploy --only firestore:rules --project <FIREBASE_PROJECT_ID>`. File `firebase.json` mengarahkan CLI ke `firestore.rules`.
 5. Login owner dari portal `/` lokal, tambahkan akun karyawan dengan alamat email domain yang sesuai, dan pilih hak aksesnya.
 6. Di **Presensi & lokasi**, atur koordinat/radius dan jenis presensi. Tombol ambil lokasi memerlukan izin geolokasi browser.
@@ -107,7 +86,7 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
 - `purchaseOrders` menyimpan detail pembelian supplier. Ketika ditandai **Diterima**, biaya dicatat sebagai kas keluar dan stok ditambah secara atomik.
 - UI menggunakan Firestore transaction dengan ID event untuk mencegah duplikasi saat event yang sama diproses kembali. Rules juga membatasi perubahan ledger, saldo, dan stok yang terkait transaksi.
 
-Firestore Rules membatasi daftar profil hanya untuk UID owner yang dikonfigurasi. Staff hanya dapat mengakses data modul sesuai izin; mengubah navigasi UI tidak memberi akses tanpa izin Firestore. Staff dapat membaca ledger dan saldo hanya dengan izin **Lihat Saldo/Omzet Kas**; izin **Input Kas** saja hanya membuka pencatatan manual. API key Firebase di frontend bukan rahasia; perlindungan data bergantung pada Authentication dan Firestore Rules yang benar.
+Firestore Rules membatasi akses owner berdasarkan email Auth yang dikonfigurasi. Staff hanya dapat mengakses data modul sesuai izin; mengubah navigasi UI tidak memberi akses tanpa izin Firestore. Staff dapat membaca ledger dan saldo hanya dengan izin **Lihat Saldo/Omzet Kas**; izin **Input Kas** saja hanya membuka pencatatan manual. API key Firebase di frontend bukan rahasia; perlindungan data bergantung pada Authentication dan Firestore Rules yang benar.
 
 Geofencing berjalan di browser: lokasi dihitung dengan Geolocation API dan Haversine, lalu diverifikasi UI sebelum pengiriman. Aplikasi statis di GitHub Pages dan Firebase Spark tidak memiliki backend tepercaya untuk membuktikan bahwa koordinat GPS tidak dipalsukan; jangan gunakan hasil ini sebagai verifikasi anti-kecurangan atau kontrol payroll tanpa backend yang tepercaya. Foto bukti unsigned Cloudinary juga menggunakan preset publik, jadi batasi preset di Cloudinary Console.
 
@@ -127,6 +106,7 @@ Variabel yang dibaca pada build:
 | `VITE_FIREBASE_STORAGE_BUCKET` | Bucket proyek Firebase |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Sender ID Web App Firebase |
 | `VITE_FIREBASE_APP_ID` | ID Web App Firebase |
+| `VITE_OWNER_EMAIL` | Email Firebase Auth yang mendapat akses owner; samakan dengan `firestore.rules` |
 | `VITE_CLOUDINARY_CLOUD_NAME` | Cloud name Cloudinary untuk foto bukti |
 | `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned preset Cloudinary yang dibatasi |
 | `VITE_EMAILJS_SERVICE_ID` | Email service EmailJS (owner) |
@@ -143,16 +123,16 @@ Firebase API key, Cloudinary unsigned preset, dan EmailJS public key memang digu
 
 1. Push monorepo ke repository GitHub dengan branch utama bernama `main`.
 2. Pada repository, buka **Settings → Pages**, lalu pilih **GitHub Actions** sebagai build and deployment source.
-3. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan variabel berikut dengan nilai dari `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, dan `VITE_EMAILJS_PUBLIC_KEY`.
+3. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan variabel berikut dengan nilai dari `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_OWNER_EMAIL`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, dan `VITE_EMAILJS_PUBLIC_KEY`.
 4. Push ke `main` atau jalankan workflow **Deploy Wawancellcomp to GitHub Pages** secara manual di tab **Actions**.
 5. Untuk domain kustom, record DNS `CNAME` host `erp` harus mengarah ke `wawancellcomp.github.io`. Tambahkan `erp.wawancellcomp.my.id` pada **Settings → Pages → Custom domain** repository; root `CNAME` disalin ke artifact deploy.
 6. Setelah workflow berhasil, portal tersedia pada `https://erp.wawancellcomp.my.id/owner/` dan `https://erp.wawancellcomp.my.id/staff/`.
-7. Tambahkan `erp.wawancellcomp.my.id` ke **Firebase Authentication → Settings → Authorized domains**. Pastikan Firestore Rules sudah diterapkan dan UID owner sudah benar sebelum digunakan.
+7. Tambahkan `erp.wawancellcomp.my.id` ke **Firebase Authentication → Settings → Authorized domains**. Pastikan Firestore Rules sudah diterapkan dan `VITE_OWNER_EMAIL` cocok dengan email owner yang digunakan.
 8. Buka URL HTTPS di perangkat. Android/desktop bisa memilih **Install app** dari menu browser. Di iOS/iPadOS, buka dengan Safari → **Bagikan** → **Tambahkan ke Layar Utama**.
 
 Setiap portal memiliki manifest dan ikon sendiri. Service worker menyimpan aset statis untuk mempercepat pembukaan berikutnya; transaksi dan data tetap memerlukan koneksi internet ke Firebase. Jangan mengandalkan cache PWA sebagai penyimpanan offline untuk laporan kas.
 
-Firebase Auth tetap menjadi layanan backend gratis pada paket Spark; deploy GitHub Pages tidak menjalankan backend server. Pastikan domain GitHub Pages ditambahkan pada daftar authorized domains Firebase Authentication. Firestore Rules harus sudah diterapkan dan UID owner telah disetel.
+Firebase Auth tetap menjadi layanan backend gratis pada paket Spark; deploy GitHub Pages tidak menjalankan backend server. Pastikan `erp.wawancellcomp.my.id` ditambahkan pada daftar authorized domains Firebase Authentication. Firestore Rules harus sudah diterapkan dan email owner telah disetel.
 
 ## Kamus istilah
 
