@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null
-        && request.auth.uid == "REPLACE_WITH_OWNER_UID";
+        && request.auth.token.email == "admin@wawancellcomp.my.id";
     }
 
     function isStaff(userId) {

@@ -46,6 +46,10 @@ export default function App() {
           <ShieldCheck size={30} />
           <h1>Akses owner diperlukan</h1>
           <p className="muted">{error || "Akun ini belum terdaftar sebagai owner. Hubungi administrator."}</p>
+          <p className="muted">
+            Email: <code>{user.email ?? "Tidak tersedia"}</code><br />
+            UID: <code>{user.uid}</code>
+          </p>
           <button className="secondary-button" onClick={() => void logout()}><LogOut size={16} /> Keluar</button>
         </div>
       </main>
@@ -119,6 +123,7 @@ export default function App() {
           <div className="topbar-actions"><span className="live-indicator"><i /> Sinkronisasi aktif</span><ThemeToggle /></div>
         </header>
         <div className="content-area">
+          {error && <div className="inline-notice" role="alert"><ShieldCheck size={16} /> {error}</div>}
           {section === "overview" ? (
             <OwnerOverview
               name={profile.name || "Owner"}
