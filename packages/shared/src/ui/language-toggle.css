@@ -1,0 +1,265 @@
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-solid);
+}
+
+.language-toggle button {
+  min-width: 32px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.language-toggle button.language-active {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 5px rgb(15 23 42 / 10%);
+}
+
+.login-demo-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.login-demo-divider::before,
+.login-demo-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+}
+
+.login-demo-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.demo-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  color: var(--text);
+  background: var(--page);
+}
+
+.demo-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 16px 18px;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar-bg);
+}
+
+.demo-sidebar .brand-lockup {
+  padding: 0 8px;
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+
+.demo-sidebar .sidebar-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.demo-account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: auto;
+  padding: 12px 9px;
+  border-top: 1px solid var(--border);
+}
+
+.demo-account > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.demo-account strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-account small {
+  color: var(--muted);
+}
+
+.demo-main {
+  min-width: 0;
+}
+
+.demo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+  padding: 12px clamp(18px, 4vw, 48px);
+  border-bottom: 1px solid var(--border);
+  background: var(--topbar-bg);
+  backdrop-filter: blur(18px);
+}
+
+.demo-content {
+  display: grid;
+  gap: 25px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 30px clamp(18px, 4vw, 48px) 60px;
+}
+
+.demo-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid rgb(59 130 246 / 22%);
+  border-radius: 12px;
+  color: var(--text);
+  background: rgb(59 130 246 / 8%);
+  font-size: 13px;
+}
+
+.demo-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.demo-metric {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.demo-metric > span,
+.demo-task-card small,
+.demo-preview-row small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.demo-metric strong {
+  font-size: clamp(20px, 2.4vw, 28px);
+  letter-spacing: -.03em;
+}
+
+.demo-preview,
+.demo-profile-card,
+.demo-attendance-card {
+  padding: 23px;
+}
+
+.demo-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+
+.demo-preview-row small {
+  margin-left: auto;
+}
+
+.demo-task-list {
+  display: grid;
+  gap: 11px;
+}
+
+.demo-task-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.demo-task-card > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.demo-task-card .task-status {
+  margin-left: auto;
+}
+
+.demo-task-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+}
+
+.demo-tone-blue { color: #2563eb; background: rgb(59 130 246 / 12%); }
+.demo-tone-violet { color: #7c3aed; background: rgb(139 92 246 / 13%); }
+.demo-tone-amber { color: #b45309; background: rgb(245 158 11 / 15%); }
+
+.demo-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.demo-profile-card p {
+  color: var(--muted);
+}
+
+.demo-attendance-card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .demo-shell { grid-template-columns: 200px minmax(0, 1fr); }
+  .demo-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .demo-shell { display: block; }
+  .demo-sidebar { display: none; }
+  .demo-topbar { min-height: 58px; }
+  .demo-topbar .breadcrumb { font-size: 12px; }
+  .demo-content { padding-top: 19px; }
+  .demo-metric-grid { gap: 9px; }
+  .demo-metric { padding: 15px; }
+  .demo-task-card { align-items: flex-start; }
+  .demo-task-card .task-status { display: none; }
+}

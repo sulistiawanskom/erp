@@ -26,9 +26,22 @@ export interface UserProfile {
   name: string;
   whatsapp: string;
   role: string;
+  title?: string;
+  profilePhotoUrl?: string;
+  coverPhotoUrl?: string;
+  address?: string;
+  birthDate?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  socialLinks?: SocialLink[];
   accountType: "owner" | "staff";
   permissions: StaffPermissions;
   createdAt?: unknown;
+}
+
+export interface SocialLink {
+  platform: string;
+  url: string;
 }
 
 export const EMPTY_PERMISSIONS: StaffPermissions = {

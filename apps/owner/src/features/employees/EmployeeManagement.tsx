@@ -10,6 +10,7 @@ import {
   errorMessage,
   getFirebaseConfig,
   PERMISSION_LABELS,
+  PasswordInput,
   STAFF_PERMISSIONS,
   type StaffPermission,
   type StaffPermissions
@@ -223,7 +224,7 @@ export function EmployeeManagement({ ownerUid }: EmployeeManagementProps) {
               </div>
               <div className="form-field">
                 <label className="field-label" htmlFor="employee-password">Kata sandi awal</label>
-                <div className="input-with-icon"><KeyRound size={16} /><input id="employee-password" className="text-input" type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 6 karakter" required /></div>
+                <div className="input-with-icon"><KeyRound size={16} /><PasswordInput id="employee-password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 6 karakter" required /></div>
               </div>
               <div className="form-field">
                 <label className="field-label" htmlFor="employee-whatsapp">No. WhatsApp</label>

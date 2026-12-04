@@ -32,6 +32,8 @@ import {
   recordServicePayment,
   receiveSupplierPurchase
 } from "./transactions";
+import { RupiahInput } from "../../ui/RupiahInput";
+import { useLanguage } from "../../i18n/LanguageProvider";
 import {
   getAllowedOperationModules,
   OPERATION_MODULES,
@@ -171,6 +173,7 @@ export function OperationsWorkspace({
   permissions,
   selectedModule
 }: OperationsWorkspaceProps) {
+  const { t } = useLanguage();
   const allowedModules = useMemo(
     () => owner ? OPERATION_MODULES.map((module) => module.id) : getAllowedOperationModules(permissions ?? EMPTY_PERMISSIONS),
     [owner, permissions]
@@ -246,17 +249,17 @@ export function OperationsWorkspace({
   }, [actorUid, owner, canReadInventory, canViewCash, permissions]);
 
   if (!db) {
-    return <div className="inline-notice"><AlertCircle size={16} /> Firebase belum dikonfigurasi. Isi konfigurasi di <code>.env.local</code>.</div>;
+    return <div className="inline-notice"><AlertCircle size={16} /> {t("Firebase belum dikonfigurasi. Isi konfigurasi di")} <code>.env.local</code>.</div>;
   }
 
   return (
     <div className="page-stack">
-      <span className="muted operation-actor">Operasional · {actorName}</span>
+      <span className="muted operation-actor">{t("Operasional")} · {actorName}</span>
       {!selectedModule && (
-        <div className="operation-tabs" role="tablist" aria-label="Modul operasional">
+        <div className="operation-tabs" role="tablist" aria-label={t("Modul operasional")}>
           {allowedModules.map((module) => {
             const Icon = moduleIcons[module];
-            const label = OPERATION_MODULES.find((item) => item.id === module)?.label ?? module;
+            const label = t(OPERATION_MODULES.find((item) => item.id === module)?.label ?? module);
             return (
               <button
                 type="button"
@@ -276,7 +279,7 @@ export function OperationsWorkspace({
         <div className={`feedback-banner ${feedback.type === "error" ? "feedback-error" : "feedback-success"}`} role="status">
           {feedback.type === "success" ? <Check size={17} /> : <AlertCircle size={17} />}
           <span>{feedback.text}</span>
-          <button className="feedback-close" aria-label="Tutup pesan" onClick={() => setFeedback(null)}><X size={16} /></button>
+          <button className="feedback-close" aria-label={t("Tutup pesan")} onClick={() => setFeedback(null)}><X size={16} /></button>
         </div>
       )}
       {activeModule === "cash" && (
@@ -322,6 +325,7 @@ function CashModule({
   expense: number;
   entries: CashEntry[];
 }) {
+  const { t } = useLanguage();
   const [direction, setDirection] = useState<"income" | "expense">("income");
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
@@ -358,34 +362,34 @@ function CashModule({
   return (
     <>
       <section className="page-heading">
-        <div><div className="eyebrow"><span className="status-dot" /> KEUANGAN HARIAN</div><h1>Laporan kas<span className="brand-accent">.</span></h1><p className="muted">Pemasukan, pengeluaran, saldo, dan omzet harian.</p></div>
+        <div><div className="eyebrow"><span className="status-dot" /> {t("KEUANGAN HARIAN")}</div><h1>{t("Laporan kas")}<span className="brand-accent">.</span></h1><p className="muted">{t("Pemasukan, pengeluaran, saldo, dan omzet harian.")}</p></div>
       </section>
       {canView ? (
         <div className="operation-stat-grid">
-          <article className="operation-stat glass-panel"><span>Saldo saat ini</span><strong>{formatRupiah(balance ?? 0)}</strong></article>
-          <article className="operation-stat glass-panel"><span>Pemasukan hari ini</span><strong className="text-income">{formatRupiah(income)}</strong></article>
-          <article className="operation-stat glass-panel"><span>Pengeluaran hari ini</span><strong className="text-expense">{formatRupiah(expense)}</strong></article>
+          <article className="operation-stat glass-panel"><span>{t("Saldo saat ini")}</span><strong>{formatRupiah(balance ?? 0)}</strong></article>
+          <article className="operation-stat glass-panel"><span>{t("Pemasukan hari ini")}</span><strong className="text-income">{formatRupiah(income)}</strong></article>
+          <article className="operation-stat glass-panel"><span>{t("Pengeluaran hari ini")}</span><strong className="text-expense">{formatRupiah(expense)}</strong></article>
         </div>
       ) : (
-        <div className="inline-notice"><CircleDollarSign size={16} /> Izin Anda hanya mengizinkan pencatatan transaksi; saldo dan laporan tidak ditampilkan.</div>
+        <div className="inline-notice"><CircleDollarSign size={16} /> {t("Izin Anda hanya mengizinkan pencatatan transaksi; saldo dan laporan tidak ditampilkan.")}</div>
       )}
       {canInput && (
         <section className="form-panel glass-panel">
-          <div className="form-panel-heading"><span className="form-heading-icon"><ClipboardPlus size={19} /></span><div><h2>Catat transaksi manual</h2><p className="muted">Saldo diperbarui bersama ledger kas secara atomik.</p></div></div>
+          <div className="form-panel-heading"><span className="form-heading-icon"><ClipboardPlus size={19} /></span><div><h2>{t("Catat transaksi manual")}</h2><p className="muted">{t("Saldo diperbarui bersama ledger kas secara atomik.")}</p></div></div>
           <form onSubmit={(event) => void submit(event)}>
             <div className="form-grid">
-              <div className="form-field"><label className="field-label" htmlFor="cash-direction">Jenis transaksi</label><select id="cash-direction" className="text-input select-input" value={direction} onChange={(event) => setDirection(event.target.value as "income" | "expense")}><option value="income">Uang masuk</option><option value="expense">Uang keluar</option></select></div>
-              <div className="form-field"><label className="field-label" htmlFor="cash-category">Kategori</label><input id="cash-category" className="text-input" value={category} onChange={(event) => setCategory(event.target.value)} maxLength={60} placeholder="Contoh: Penjualan" required /></div>
-              <div className="form-field"><label className="field-label" htmlFor="cash-amount">Nominal (Rp)</label><input id="cash-amount" className="text-input" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} required /></div>
-              <div className="form-field"><label className="field-label" htmlFor="cash-description">Catatan</label><input id="cash-description" className="text-input" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={250} placeholder="Keterangan transaksi" required /></div>
+              <div className="form-field"><label className="field-label" htmlFor="cash-direction">{t("Jenis transaksi")}</label><select id="cash-direction" className="text-input select-input" value={direction} onChange={(event) => setDirection(event.target.value as "income" | "expense")}><option value="income">{t("Uang masuk")}</option><option value="expense">{t("Uang keluar")}</option></select></div>
+              <div className="form-field"><label className="field-label" htmlFor="cash-category">{t("Kategori")}</label><input id="cash-category" className="text-input" value={category} onChange={(event) => setCategory(event.target.value)} maxLength={60} placeholder={t("Contoh: Penjualan")} required /></div>
+              <div className="form-field"><label className="field-label" htmlFor="cash-amount">{t("Nominal (Rp)")}</label><RupiahInput id="cash-amount" value={amount} onValueChange={setAmount} required /></div>
+              <div className="form-field"><label className="field-label" htmlFor="cash-description">{t("Catatan")}</label><input id="cash-description" className="text-input" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={250} placeholder={t("Keterangan transaksi")} required /></div>
             </div>
-            <div className="form-actions"><span className="form-security-note">Tanggal mengikuti zona waktu perangkat ({getLocalDateKey()}).</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? "Menyimpan..." : "Catat transaksi"}</button></div>
+            <div className="form-actions"><span className="form-security-note">{t("Tanggal mengikuti zona waktu perangkat")} ({getLocalDateKey()}).</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? t("Menyimpan...") : t("Catat transaksi")}</button></div>
           </form>
         </section>
       )}
       {canView && (
         <section className="employee-section">
-          <div className="section-title-row"><div><h2>Riwayat transaksi</h2><p className="muted">Omzet harian adalah total transaksi pemasukan pada hari ini.</p></div><span className="count-pill">{entries.length} transaksi</span></div>
+          <div className="section-title-row"><div><h2>{t("Riwayat transaksi")}</h2><p className="muted">{t("Omzet harian adalah total transaksi pemasukan pada hari ini.")}</p></div><span className="count-pill">{entries.length} {t("transaksi")}</span></div>
           {entries.length === 0 ? <EmptyOperations title="Belum ada transaksi kas" /> : (
             <div className="operation-list">
               {entries.slice(0, 100).map((entry) => (
@@ -404,6 +408,7 @@ function CashModule({
 }
 
 function InventoryModule({ products, onFeedback }: ModuleProps & { products: InventoryProduct[] }) {
+  const { t } = useLanguage();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
@@ -456,18 +461,18 @@ function InventoryModule({ products, onFeedback }: ModuleProps & { products: Inv
 
   return (
     <>
-      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> INVENTARIS</div><h1>Stok barang<span className="brand-accent">.</span></h1><p className="muted">Pantau harga beli/jual dan ketersediaan barang.</p></div><span className="count-pill"><Boxes size={14} /> {products.length} barang</span></section>
+      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> {t("INVENTARIS")}</div><h1>{t("Stok barang")}<span className="brand-accent">.</span></h1><p className="muted">{t("Pantau harga beli/jual dan ketersediaan barang.")}</p></div><span className="count-pill"><Boxes size={14} /> {products.length} {t("barang")}</span></section>
       <section className="form-panel glass-panel">
-        <div className="form-panel-heading"><span className="form-heading-icon"><Boxes size={19} /></span><div><h2>{editingId ? "Ubah data barang" : "Tambah barang"}</h2><p className="muted">Stok juga diperbarui otomatis saat order belanja diterima dan order pelanggan diserahkan.</p></div></div>
+        <div className="form-panel-heading"><span className="form-heading-icon"><Boxes size={19} /></span><div><h2>{t(editingId ? "Ubah data barang" : "Tambah barang")}</h2><p className="muted">{t("Stok juga diperbarui otomatis saat order belanja diterima dan order pelanggan diserahkan.")}</p></div></div>
         <form onSubmit={(event) => void submit(event)}><div className="form-grid">
-          <div className="form-field"><label className="field-label" htmlFor="inventory-name">Nama barang</label><input id="inventory-name" className="text-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="inventory-sku">SKU / kode</label><input id="inventory-sku" className="text-input" value={sku} onChange={(event) => setSku(event.target.value)} maxLength={80} /></div>
-          <div className="form-field"><label className="field-label" htmlFor="inventory-buy">Harga beli (Rp)</label><input id="inventory-buy" className="text-input" type="number" min="0" step="1" value={purchasePrice} onChange={(event) => setPurchasePrice(event.target.value)} required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="inventory-sell">Harga jual (Rp)</label><input id="inventory-sell" className="text-input" type="number" min="0" step="1" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="inventory-quantity">Jumlah stok</label><input id="inventory-quantity" className="text-input" type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></div>
-        </div><div className="form-actions">{editingId && <button className="secondary-button" type="button" onClick={reset}>Batal ubah</button>}<span className="form-security-note">Badge stok menipis muncul otomatis pada stok ≤ 2.</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? "Menyimpan..." : editingId ? "Simpan perubahan" : "Tambah barang"}</button></div></form>
+          <div className="form-field"><label className="field-label" htmlFor="inventory-name">{t("Nama barang")}</label><input id="inventory-name" className="text-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="inventory-sku">{t("SKU / kode")}</label><input id="inventory-sku" className="text-input" value={sku} onChange={(event) => setSku(event.target.value)} maxLength={80} /></div>
+          <div className="form-field"><label className="field-label" htmlFor="inventory-buy">{t("Harga beli (Rp)")}</label><RupiahInput id="inventory-buy" value={purchasePrice} onValueChange={setPurchasePrice} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="inventory-sell">{t("Harga jual (Rp)")}</label><RupiahInput id="inventory-sell" value={salePrice} onValueChange={setSalePrice} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="inventory-quantity">{t("Jumlah stok")}</label><input id="inventory-quantity" className="text-input" type="number" min="0" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></div>
+        </div><div className="form-actions">{editingId && <button className="secondary-button" type="button" onClick={reset}>{t("Batal ubah")}</button>}<span className="form-security-note">{t("Badge stok menipis muncul otomatis pada stok ≤ 2.")}</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? t("Menyimpan...") : editingId ? t("Simpan perubahan") : t("Tambah barang")}</button></div></form>
       </section>
-      <section className="employee-section"><div className="section-title-row"><div><h2>Daftar stok</h2><p className="muted">Barang stok menipis membutuhkan tindak lanjut.</p></div></div>
+      <section className="employee-section"><div className="section-title-row"><div><h2>{t("Daftar stok")}</h2><p className="muted">{t("Barang stok menipis membutuhkan tindak lanjut.")}</p></div></div>
         {products.length === 0 ? <EmptyOperations title="Belum ada barang" /> : <div className="operation-list">{products.map((product) => (
           <article className="operation-row glass-panel" key={product.id}>
             <div className="operation-row-icon"><Boxes size={18} /></div>
@@ -485,6 +490,7 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
   actorUid: string;
   services: ServiceTicket[];
 }) {
+  const { t } = useLanguage();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [device, setDevice] = useState("");
@@ -562,13 +568,13 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
 
   return (
     <>
-      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> MEJA SERVIS</div><h1>Catatan servis<span className="brand-accent">.</span></h1><p className="muted">Kelola antrean servis, biaya, status, dan pembayaran.</p></div><span className="count-pill"><Wrench size={14} /> {services.length} servis</span></section>
+      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> {t("MEJA SERVIS")}</div><h1>{t("Catatan servis")}<span className="brand-accent">.</span></h1><p className="muted">{t("Kelola antrean servis, biaya, status, dan pembayaran.")}</p></div><span className="count-pill"><Wrench size={14} /> {services.length} {t("servis")}</span></section>
       <section className="form-panel glass-panel"><div className="form-panel-heading"><span className="form-heading-icon"><Wrench size={19} /></span><div><h2>Servis baru</h2><p className="muted">Pembayaran dapat dicatat saat status servis Selesai atau Diambil.</p></div></div>
         <form onSubmit={(event) => void createService(event)}><div className="form-grid">
           <div className="form-field"><label className="field-label" htmlFor="service-customer">Nama pelanggan</label><input id="service-customer" className="text-input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={100} required /></div>
           <div className="form-field"><label className="field-label" htmlFor="service-phone">No. WhatsApp</label><input id="service-phone" className="text-input" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} maxLength={30} /></div>
           <div className="form-field"><label className="field-label" htmlFor="service-device">Perangkat</label><input id="service-device" className="text-input" value={device} onChange={(event) => setDevice(event.target.value)} maxLength={120} placeholder="Contoh: Samsung A54" required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="service-cost">Biaya servis (Rp)</label><input id="service-cost" className="text-input" type="number" min="0" step="1" value={totalCost} onChange={(event) => setTotalCost(event.target.value)} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="service-cost">Biaya servis (Rp)</label><RupiahInput id="service-cost" value={totalCost} onValueChange={setTotalCost} required /></div>
           <div className="form-field form-field-wide"><label className="field-label" htmlFor="service-complaint">Keluhan</label><textarea id="service-complaint" className="text-input text-area" rows={3} value={complaint} onChange={(event) => setComplaint(event.target.value)} maxLength={1000} required /></div>
         </div><div className="form-actions"><span className="form-security-note"><Smartphone size={14} /> Pembayaran dicatat sebagai kas masuk.</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? "Menyimpan..." : "Tambah servis"}</button></div></form>
       </section>
@@ -578,13 +584,13 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
             <div className="operation-row"><div className="operation-row-icon"><Wrench size={18} /></div><div className="operation-row-copy"><strong>{service.device} · {service.customerName}</strong><span>{service.customerPhone || "Tanpa nomor"} · {service.complaint}</span></div><span className="task-status">{serviceStatusLabel[service.status]}</span></div>
             <div className="operation-card-footer"><span>Biaya {formatRupiah(service.totalCost)} · Dibayar {formatRupiah(service.paidAmount)}</span><div className="inline-actions">
               <select aria-label="Status servis" className="text-input select-input compact-select" value={service.status} onChange={(event) => void updateStatus(service, event.target.value as ServiceStatus)}>{Object.entries(serviceStatusLabel).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select>
-              {(service.status === "completed" || service.status === "collected") && service.paidAmount < service.totalCost && <><input className="text-input compact-amount-input" type="number" min="1" max={service.totalCost - service.paidAmount} step="1" aria-label="Nominal pembayaran servis" placeholder="Nominal" value={payments[service.id] ?? ""} disabled={processingPayment === service.id} onChange={(event) => {
-                if (payments[service.id] !== event.target.value) setPaymentIds((current) => {
+              {(service.status === "completed" || service.status === "collected") && service.paidAmount < service.totalCost && <><RupiahInput className="compact-amount-input" aria-label="Nominal pembayaran servis" placeholder="Nominal" value={payments[service.id] ?? ""} disabled={processingPayment === service.id} onValueChange={(value) => {
+                if (payments[service.id] !== value) setPaymentIds((current) => {
                   const next = { ...current };
                   delete next[service.id];
                   return next;
                 });
-                setPayments((current) => ({ ...current, [service.id]: event.target.value }));
+                setPayments((current) => ({ ...current, [service.id]: value }));
               }} /><button className="primary-button compact-button" type="button" disabled={!payments[service.id] || processingPayment === service.id} onClick={() => void pay(service)}>{processingPayment === service.id ? "Menyimpan..." : "Catat bayar"}</button></>}
             </div></div>
           </article>
@@ -599,6 +605,7 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
   products: InventoryProduct[];
   orders: CustomerOrder[];
 }) {
+  const { t } = useLanguage();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [productId, setProductId] = useState("");
@@ -705,7 +712,7 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
 
   return (
     <>
-      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> ORDER PELANGGAN</div><h1>Order pesanan<span className="brand-accent">.</span></h1><p className="muted">Catat DP/cicilan dan serahkan barang saat siap.</p></div><span className="count-pill"><ShoppingBag size={14} /> {orders.length} order</span></section>
+      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> {t("ORDER PELANGGAN")}</div><h1>{t("Order pesanan")}<span className="brand-accent">.</span></h1><p className="muted">{t("Catat DP/cicilan dan serahkan barang saat siap.")}</p></div><span className="count-pill"><ShoppingBag size={14} /> {orders.length} {t("order")}</span></section>
       <section className="form-panel glass-panel"><div className="form-panel-heading"><span className="form-heading-icon"><ShoppingBag size={19} /></span><div><h2>Pesanan baru</h2><p className="muted">Setiap pembayaran masuk ke kas; stok berkurang satu kali saat barang diambil.</p></div></div>
         <form onSubmit={(event) => void createOrder(event)}><div className="form-grid">
           <div className="form-field"><label className="field-label" htmlFor="order-customer">Nama pelanggan</label><input id="order-customer" className="text-input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={100} required /></div>
@@ -713,8 +720,8 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
           <div className="form-field"><label className="field-label" htmlFor="order-product">Barang dari stok (opsional)</label><select id="order-product" className="text-input select-input" value={productId} onChange={(event) => selectProduct(event.target.value)}><option value="">Pesanan khusus / tidak dari stok</option>{products.map((product) => <option value={product.id} key={product.id}>{product.name} · stok {product.quantity}</option>)}</select></div>
           {!productId && <div className="form-field"><label className="field-label" htmlFor="order-product-name">Nama barang pesanan</label><input id="order-product-name" className="text-input" value={productName} onChange={(event) => setProductName(event.target.value)} maxLength={120} required /></div>}
           <div className="form-field"><label className="field-label" htmlFor="order-quantity">Jumlah</label><input id="order-quantity" className="text-input" type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="order-price">Harga per unit (Rp)</label><input id="order-price" className="text-input" type="number" min="1" step="1" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required /></div>
-          <div className="form-field"><label className="field-label" htmlFor="order-dp">DP awal (Rp)</label><input id="order-dp" className="text-input" type="number" min="0" step="1" value={downPayment} onChange={(event) => setDownPayment(event.target.value)} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="order-price">Harga per unit (Rp)</label><RupiahInput id="order-price" value={unitPrice} onValueChange={setUnitPrice} required /></div>
+          <div className="form-field"><label className="field-label" htmlFor="order-dp">DP awal (Rp)</label><RupiahInput id="order-dp" value={downPayment} onValueChange={setDownPayment} required /></div>
         </div><div className="form-actions"><span className="form-security-note">Barang dari stok dikurangi saat status Diambil.</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? "Menyimpan..." : "Buat order"}</button></div></form>
       </section>
       <section className="employee-section"><div className="section-title-row"><div><h2>Daftar order</h2><p className="muted">Pembayaran setiap DP/cicilan dicatat ke laporan kas.</p></div></div>
@@ -723,13 +730,13 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
           return <article className="operation-card glass-panel" key={order.id}>
             <div className="operation-row"><div className="operation-row-icon"><ShoppingBag size={18} /></div><div className="operation-row-copy"><strong>{order.productName} × {order.quantity} · {order.customerName}</strong><span>{order.customerPhone || "Tanpa nomor"} · Total {formatRupiah(order.totalPrice)} · Sisa {formatRupiah(balance)}</span></div><span className="task-status">{orderStatusLabel[order.status]}</span></div>
             <div className="operation-card-footer"><span>{order.stockMode === "inventory" ? (order.stockDeducted ? "Stok sudah dikurangi" : "Dari stok toko") : "Pesanan khusus"} · Dibayar {formatRupiah(order.paidAmount)}</span><div className="inline-actions">
-              {balance > 0 && order.status !== "cancelled" && <><input className="text-input compact-amount-input" type="number" min="1" max={balance} step="1" aria-label="Nominal pembayaran order" placeholder="Nominal" value={payments[order.id] ?? ""} disabled={processingPayment === order.id} onChange={(event) => {
-                if (payments[order.id] !== event.target.value) setPaymentIds((current) => {
+              {balance > 0 && order.status !== "cancelled" && <><RupiahInput className="compact-amount-input" aria-label="Nominal pembayaran order" placeholder="Nominal" value={payments[order.id] ?? ""} disabled={processingPayment === order.id} onValueChange={(value) => {
+                if (payments[order.id] !== value) setPaymentIds((current) => {
                   const next = { ...current };
                   delete next[order.id];
                   return next;
                 });
-                setPayments((current) => ({ ...current, [order.id]: event.target.value }));
+                setPayments((current) => ({ ...current, [order.id]: value }));
               }} /><button className="primary-button compact-button" type="button" disabled={!payments[order.id] || processingPayment === order.id} onClick={() => void payOrder(order)}>{processingPayment === order.id ? "Menyimpan..." : "Catat bayar"}</button></>}
               {order.status !== "picked_up" && order.status !== "cancelled" && <select aria-label="Status order" className="text-input select-input compact-select" value={order.status} onChange={(event) => void updateOrderStatus(order, event.target.value as CustomerOrderStatus)}><option value="pending">Menunggu</option><option value="ordered">Dipesan</option><option value="ready">Siap diambil</option>{order.paidAmount === 0 && <option value="cancelled">Dibatalkan</option>}</select>}
               {order.status === "ready" && <button className="secondary-button compact-button" type="button" disabled={balance > 0} onClick={() => void handover(order)}>Tandai diambil</button>}
@@ -746,6 +753,7 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
   products: InventoryProduct[];
   purchases: SupplierPurchase[];
 }) {
+  const { t } = useLanguage();
   const [supplierName, setSupplierName] = useState("");
   const [items, setItems] = useState<Array<{ inventoryId: string; quantity: string; unitCost: string }>>([{ inventoryId: "", quantity: "1", unitCost: "" }]);
   const [saving, setSaving] = useState(false);
@@ -807,7 +815,7 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
 
   return (
     <>
-      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> PENGADAAN BARANG</div><h1>Order belanja<span className="brand-accent">.</span></h1><p className="muted">Catat pembelian stok dari supplier dan terima barang.</p></div><span className="count-pill"><PackageOpen size={14} /> {purchases.length} order</span></section>
+      <section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> {t("PENGADAAN BARANG")}</div><h1>{t("Order belanja")}<span className="brand-accent">.</span></h1><p className="muted">{t("Catat pembelian stok dari supplier dan terima barang.")}</p></div><span className="count-pill"><PackageOpen size={14} /> {purchases.length} {t("order")}</span></section>
       {products.length === 0 ? <div className="inline-notice"><Boxes size={16} /> Tambahkan barang pada modul Stok Barang sebelum membuat order belanja.</div> : (
         <section className="form-panel glass-panel"><div className="form-panel-heading"><span className="form-heading-icon"><PackageOpen size={19} /></span><div><h2>Order supplier baru</h2><p className="muted">Penerimaan order akan mencatat pengeluaran dan menambah stok dalam satu transaksi.</p></div></div>
           <form onSubmit={(event) => void createPurchase(event)}><div className="form-grid">
@@ -818,7 +826,7 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
                 updateLine(index, { inventoryId: event.target.value, unitCost: product ? String(product.purchasePrice) : "" });
               }} required><option value="">Pilih barang</option>{products.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}</select></div>
               <div className="form-field"><label className="field-label" htmlFor={`purchase-qty-${index}`}>Jumlah</label><input id={`purchase-qty-${index}`} className="text-input" type="number" min="1" step="1" value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} required /></div>
-              <div className="form-field"><label className="field-label" htmlFor={`purchase-cost-${index}`}>Harga beli/unit (Rp)</label><input id={`purchase-cost-${index}`} className="text-input" type="number" min="1" step="1" value={item.unitCost} onChange={(event) => updateLine(index, { unitCost: event.target.value })} required /></div>
+              <div className="form-field"><label className="field-label" htmlFor={`purchase-cost-${index}`}>Harga beli/unit (Rp)</label><RupiahInput id={`purchase-cost-${index}`} value={item.unitCost} onValueChange={(value) => updateLine(index, { unitCost: value })} required /></div>
               {items.length > 1 && <button className="text-button" type="button" onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Hapus baris</button>}
             </div>)}
           </div><div className="form-actions"><button className="secondary-button" type="button" onClick={() => setItems((current) => [...current, { inventoryId: "", quantity: "1", unitCost: "" }])}><Plus size={15} /> Tambah barang</button><span className="form-security-note">Total akan dihitung dari detail barang.</span><button className="primary-button" disabled={saving}>{saving ? <span className="button-spinner" /> : <Plus size={16} />}{saving ? "Menyimpan..." : "Buat order belanja"}</button></div></form>
@@ -837,5 +845,6 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
 }
 
 function EmptyOperations({ title }: { title: string }) {
-  return <div className="empty-state glass-panel"><div className="empty-icon"><Boxes size={22} /></div><h3>{title}</h3><p className="muted">Data akan muncul di sini setelah dicatat.</p></div>;
+  const { t } = useLanguage();
+  return <div className="empty-state glass-panel"><div className="empty-icon"><Boxes size={22} /></div><h3>{t(title)}</h3><p className="muted">{t("Data akan muncul di sini setelah dicatat.")}</p></div>;
 }
