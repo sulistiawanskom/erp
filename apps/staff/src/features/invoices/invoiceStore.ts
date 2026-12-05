@@ -1,5 +1,10 @@
-import { deleteDoc, doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { db } from "@wawancellcomp/shared";
+import { doc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
+import {
+  appendAuditEventToBatch,
+  appendAuditEventToTransaction,
+  createAuditEventReference,
+  db
+} from "@wawancellcomp/shared";
 
 export interface InvoiceItem {
   desc: string;
@@ -112,6 +117,7 @@ function invoiceReference(invoiceNo: string) {
 
 export async function saveInvoiceRecord(invoice: InvoiceRecord, actorUid: string): Promise<boolean> {
   const { firestore, reference } = invoiceReference(invoice.invoiceNo);
+  const auditReference = createAuditEventReference(firestore);
   return runTransaction(firestore, async (transaction) => {
     const existing = await transaction.get(reference);
     const previous = existing.data();
@@ -123,12 +129,19 @@ export async function saveInvoiceRecord(invoice: InvoiceRecord, actorUid: string
       updatedBy: actorUid,
       updatedAt: now
     });
+    appendAuditEventToTransaction(transaction, firestore, {
+      actorUid,
+      action: existing.exists() ? "updated" : "created",
+      entity: "invoice",
+      entityId: invoice.invoiceNo
+    }, auditReference);
     return !existing.exists();
   });
 }
 
 export async function importMissingInvoiceRecord(invoice: InvoiceRecord, actorUid: string): Promise<boolean> {
   const { firestore, reference } = invoiceReference(invoice.invoiceNo);
+  const auditReference = createAuditEventReference(firestore);
   return runTransaction(firestore, async (transaction) => {
     const existing = await transaction.get(reference);
     if (existing.exists()) return false;
@@ -140,11 +153,25 @@ export async function importMissingInvoiceRecord(invoice: InvoiceRecord, actorUi
       updatedBy: actorUid,
       updatedAt: now
     });
+    appendAuditEventToTransaction(transaction, firestore, {
+      actorUid,
+      action: "created",
+      entity: "invoice",
+      entityId: invoice.invoiceNo
+    }, auditReference);
     return true;
   });
 }
 
-export async function deleteInvoiceRecord(invoiceNo: string): Promise<void> {
-  const { reference } = invoiceReference(invoiceNo);
-  await deleteDoc(reference);
+export async function deleteInvoiceRecord(invoiceNo: string, actorUid: string): Promise<void> {
+  const { firestore, reference } = invoiceReference(invoiceNo);
+  const batch = writeBatch(firestore);
+  batch.delete(reference);
+  appendAuditEventToBatch(batch, firestore, {
+    actorUid,
+    action: "deleted",
+    entity: "invoice",
+    entityId: invoiceNo
+  });
+  await batch.commit();
 }

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
 import { Check, CircleUserRound, KeyRound, Mail, Plus, Shield, Smartphone, Users, X } from "lucide-react";
 import {
   db,
@@ -12,6 +12,7 @@ import {
   PERMISSION_LABELS,
   PasswordInput,
   STAFF_PERMISSIONS,
+  appendAuditEventToBatch,
   createZohoMailComposeUrl,
   type StaffPermission,
   type StaffPermissions
@@ -103,10 +104,18 @@ export function EmployeeManagement({ ownerUid }: EmployeeManagementProps) {
     setUpdatingPermissions(true);
     setFeedback(null);
     try {
-      await updateDoc(doc(db, "users", employee.uid), {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "users", employee.uid), {
         permissions: editingPermissions,
         updatedAt: serverTimestamp()
       });
+      appendAuditEventToBatch(batch, db, {
+        actorUid: ownerUid,
+        action: "permissions_updated",
+        entity: "user",
+        entityId: employee.uid
+      });
+      await batch.commit();
       setEditingEmployeeUid(null);
       setFeedback({ type: "success", text: `Hak akses ${employee.name} berhasil diperbarui.` });
     } catch (updateError) {
@@ -146,7 +155,8 @@ export function EmployeeManagement({ ownerUid }: EmployeeManagementProps) {
       const credential = await createUserWithEmailAndPassword(secondaryAuth, normalizedEmail, password);
       accountCreated = true;
       createdUid = credential.user.uid;
-      await setDoc(doc(db, "users", credential.user.uid), {
+      const batch = writeBatch(db);
+      batch.set(doc(db, "users", credential.user.uid), {
         uid: credential.user.uid,
         email: normalizedEmail,
         name: name.trim(),
@@ -157,6 +167,13 @@ export function EmployeeManagement({ ownerUid }: EmployeeManagementProps) {
         createdAt: serverTimestamp(),
         createdBy: ownerUid
       });
+      appendAuditEventToBatch(batch, db, {
+        actorUid: ownerUid,
+        action: "created",
+        entity: "user",
+        entityId: credential.user.uid
+      });
+      await batch.commit();
       setName("");
       setEmail("");
       setPassword("");

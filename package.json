@@ -12,13 +12,18 @@
     "dev:owner": "npm run dev --workspace @wawancellcomp/owner",
     "dev:staff": "npm run dev --workspace @wawancellcomp/staff",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:rules": "npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-wawancellcomp \"node --test tests/firestore.rules.test.mjs\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "concurrently": "^9.1.0",
     "typescript": "^5.6.3",
     "vite-plugin-pwa": "^2.0.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6"
   }
 }

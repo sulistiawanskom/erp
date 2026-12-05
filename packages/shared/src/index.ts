@@ -5,6 +5,8 @@ export * from "./features/demo/DemoWorkspace";
 export * from "./i18n/LanguageProvider";
 export * from "./features/guide/GuidePage";
 export * from "./features/operations/OperationsWorkspace";
+export * from "./features/operations/audit";
+export * from "./features/operations/backup";
 export * from "./features/operations/transactions";
 export * from "./features/operations/types";
 export * from "./features/profile/AccountProfile";

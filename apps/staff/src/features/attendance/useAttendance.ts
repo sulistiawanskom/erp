@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
 import {
   calculateDistanceMeters,
+  appendAuditEventToBatch,
   db,
   DEFAULT_ATTENDANCE_SETTINGS,
   getAttendanceRecordId,
@@ -213,7 +214,8 @@ export function useAttendance({ staffUid, staffName }: UseAttendanceOptions) {
 
     const date = getLocalDateKey();
     const recordId = getAttendanceRecordId(staffUid, date, type);
-    await setDoc(doc(firestore, "attendance", recordId), {
+    const batch = writeBatch(firestore);
+    batch.set(doc(firestore, "attendance", recordId), {
       staffUid,
       staffName,
       date,
@@ -223,6 +225,13 @@ export function useAttendance({ staffUid, staffName }: UseAttendanceOptions) {
       distanceMeters: Math.round(freshDistance),
       createdAt: serverTimestamp()
     });
+    appendAuditEventToBatch(batch, firestore, {
+      actorUid: staffUid,
+      action: "created",
+      entity: "attendance",
+      entityId: recordId
+    });
+    await batch.commit();
     setPosition({ latitude, longitude, accuracy: freshPosition.coords.accuracy });
   }
 

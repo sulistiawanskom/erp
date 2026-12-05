@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { createPortal } from "react-dom";
-import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
 import { AlertCircle, Camera, Check, ClipboardList, Clock3, RotateCcw, Shield, UploadCloud, X } from "lucide-react";
 import {
   db,
+  appendAuditEventToBatch,
   errorMessage,
   getTaskCycleKey,
   getTaskJobDeskColorIndex,
@@ -229,10 +230,11 @@ export function StaffTasks({ staffUid, staffName }: StaffTasksProps) {
         submittedAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
+      const batch = writeBatch(db);
       if (item.submission) {
-        await updateDoc(submissionRef, submittedFields);
+        batch.update(submissionRef, submittedFields);
       } else {
-        await setDoc(submissionRef, {
+        batch.set(submissionRef, {
           taskId: item.task.id,
           taskTitle: item.task.title,
           staffUid,
@@ -241,6 +243,13 @@ export function StaffTasks({ staffUid, staffName }: StaffTasksProps) {
           ...submittedFields
         });
       }
+      appendAuditEventToBatch(batch, db, {
+        actorUid: staffUid,
+        action: "submitted",
+        entity: "taskSubmission",
+        entityId: taskKey
+      });
+      await batch.commit();
       setFiles((current) => ({ ...current, [taskKey]: undefined }));
       setNotes((current) => ({ ...current, [taskKey]: "" }));
       setFeedback({ type: "success", text: `Bukti "${item.task.title}" diterima dan menunggu review owner.` });

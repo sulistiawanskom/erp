@@ -3,12 +3,11 @@ import { motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import {
   Timestamp,
-  addDoc,
   collection,
   doc,
   onSnapshot,
   serverTimestamp,
-  updateDoc
+  writeBatch
 } from "firebase/firestore";
 import { AlertCircle, Check, ClipboardList, Clock3, FileDown, Mail, MessageCircle, Plus, RotateCcw, Shield, UserRound, X } from "lucide-react";
 import {
@@ -17,6 +16,7 @@ import {
   TASK_FREQUENCIES,
   TASK_FREQUENCY_LABELS,
   TASK_PRIORITY_LABELS,
+  appendAuditEventToBatch,
   readTaskDueDate,
   getTaskJobDeskColorIndex,
   TaskCalendar,
@@ -248,7 +248,9 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
     setEmailAction(null);
     setCreating(true);
     try {
-      await addDoc(collection(db, "tasks"), {
+      const taskRef = doc(collection(db, "tasks"));
+      const batch = writeBatch(db);
+      batch.set(taskRef, {
         title: title.trim(),
         description: description.trim(),
         kind,
@@ -262,6 +264,13 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
         createdAt: serverTimestamp(),
         createdBy: ownerUid
       });
+      appendAuditEventToBatch(batch, db, {
+        actorUid: ownerUid,
+        action: "created",
+        entity: "task",
+        entityId: taskRef.id
+      });
+      await batch.commit();
       setEmailAction(emailDetails);
       setTitle("");
       setDescription("");
@@ -296,13 +305,21 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
     setReviewingId(submission.id);
     setFeedback(null);
     try {
-      await updateDoc(doc(db, "taskSubmissions", submission.id), {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "taskSubmissions", submission.id), {
         status,
         revisionNote: status === "revision" ? revisionNote : "",
         reviewedBy: ownerUid,
         reviewedAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      appendAuditEventToBatch(batch, db, {
+        actorUid: ownerUid,
+        action: "reviewed",
+        entity: "taskSubmission",
+        entityId: submission.id
+      });
+      await batch.commit();
       setRevisionNotes((current) => ({ ...current, [submission.id]: "" }));
       setSelectedCalendarTask((current) => current?.submission?.id === submission.id ? null : current);
       if (status === "completed") {

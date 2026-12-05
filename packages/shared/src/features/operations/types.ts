@@ -1,6 +1,13 @@
 import type { StaffPermissions } from "../../types";
 
-export type OperationModuleId = "cash" | "inventory" | "services" | "customerOrders" | "purchaseOrders";
+export type OperationModuleId =
+  | "cash"
+  | "inventory"
+  | "services"
+  | "customerOrders"
+  | "purchaseOrders"
+  | "activity"
+  | "backup";
 export type CashDirection = "income" | "expense";
 export type CashSource = "manual" | "service" | "customerOrder" | "purchaseOrder";
 export type ServiceStatus = "queued" | "working" | "completed" | "collected";
@@ -79,7 +86,9 @@ export const OPERATION_MODULES: Array<{ id: OperationModuleId; label: string }> 
   { id: "inventory", label: "Stok barang" },
   { id: "services", label: "Catatan servis" },
   { id: "customerOrders", label: "Order pesanan" },
-  { id: "purchaseOrders", label: "Order belanja" }
+  { id: "purchaseOrders", label: "Order belanja" },
+  { id: "activity", label: "Riwayat aktivitas" },
+  { id: "backup", label: "Cadangan data" }
 ];
 
 export function getAllowedOperationModules(permissions: StaffPermissions): OperationModuleId[] {

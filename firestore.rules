@@ -125,6 +125,19 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    function validRestoredSummary(summaryId) {
+      let entryPath = /databases/$(database)/documents/cashEntries/$(request.resource.data.lastEntryId);
+      return isOwner()
+        && summaryId == "main"
+        && request.resource.data.keys().hasOnly(["balance", "lastEntryId", "updatedAt"])
+        && request.resource.data.keys().hasAll(["balance", "lastEntryId", "updatedAt"])
+        && request.resource.data.balance is number
+        && request.resource.data.lastEntryId is string
+        && request.resource.data.lastEntryId.size() > 0
+        && existsAfter(entryPath)
+        && request.resource.data.updatedAt == request.time;
+    }
+
     function serviceCashLink(serviceId, entryId) {
       let servicePath = /databases/$(database)/documents/services/$(serviceId);
       return hasPermission("manageServices")
@@ -232,6 +245,127 @@ service cloud.firestore {
           || request.resource.data.title is string && request.resource.data.title.size() <= 100);
     }
 
+    function validAttendanceBackup(attendanceId) {
+      return request.resource.data.keys().hasOnly([
+          "staffUid", "staffName", "date", "type", "latitude", "longitude",
+          "distanceMeters", "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "staffUid", "staffName", "date", "type", "latitude", "longitude",
+          "distanceMeters", "createdAt"
+        ])
+        && request.resource.data.staffUid is string
+        && request.resource.data.staffName is string
+        && request.resource.data.staffName.size() <= 100
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && attendanceId.matches('^' + request.resource.data.staffUid + '_' + request.resource.data.date + '_.*')
+        && request.resource.data.type is string
+        && request.resource.data.type.size() > 0
+        && request.resource.data.type.size() <= 30
+        && request.resource.data.latitude is number
+        && request.resource.data.latitude >= -90
+        && request.resource.data.latitude <= 90
+        && request.resource.data.longitude is number
+        && request.resource.data.longitude >= -180
+        && request.resource.data.longitude <= 180
+        && request.resource.data.distanceMeters is number
+        && request.resource.data.distanceMeters >= 0
+        && request.resource.data.createdAt is timestamp;
+    }
+
+    function validTaskSubmissionBackup(submissionId) {
+      return request.resource.data.keys().hasOnly([
+          "taskId", "taskTitle", "staffUid", "staffName", "cycleKey",
+          "status", "proofUrl", "note", "revisionNote", "submittedAt", "updatedAt",
+          "reviewedBy", "reviewedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "taskId", "taskTitle", "staffUid", "staffName", "cycleKey",
+          "status", "proofUrl", "note", "revisionNote", "submittedAt", "updatedAt"
+        ])
+        && request.resource.data.taskId is string
+        && request.resource.data.taskTitle is string
+        && request.resource.data.staffUid is string
+        && request.resource.data.staffName is string
+        && request.resource.data.cycleKey is string
+        && submissionId == request.resource.data.taskId + "_" + request.resource.data.cycleKey
+        && request.resource.data.status in ["pending_review", "revision", "completed"]
+        && request.resource.data.proofUrl is string
+        && request.resource.data.proofUrl.size() <= 2048
+        && request.resource.data.proofUrl.matches('^https://res[.]cloudinary[.]com/.+')
+        && request.resource.data.note is string
+        && request.resource.data.note.size() > 0
+        && request.resource.data.note.size() <= 1000
+        && request.resource.data.revisionNote is string
+        && request.resource.data.revisionNote.size() <= 500
+        && request.resource.data.submittedAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && (request.resource.data.status == "pending_review"
+          || (request.resource.data.reviewedBy is string
+          && request.resource.data.reviewedAt is timestamp));
+    }
+
+    function validAuditEventShape() {
+      return request.resource.data.keys().hasOnly([
+          "actorUid", "action", "entity", "entityId", "occurredAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "actorUid", "action", "entity", "entityId", "occurredAt"
+        ])
+        && request.resource.data.actorUid is string
+        && request.resource.data.action in [
+          "created", "updated", "deleted", "payment_recorded", "status_changed",
+          "stock_adjusted", "received", "submitted", "reviewed",
+          "permissions_updated", "backup_exported", "backup_restored"
+        ]
+        && request.resource.data.entity in [
+          "cashEntry", "inventory", "service", "customerOrder", "purchaseOrder",
+          "invoice", "user", "task", "taskSubmission", "attendance", "backup"
+        ]
+        && request.resource.data.entityId is string
+        && request.resource.data.entityId.size() > 0
+        && request.resource.data.entityId.size() <= 200
+        && request.resource.data.occurredAt is timestamp;
+    }
+
+    function validNewAuditEvent() {
+      return validAuditEventShape()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.occurredAt == request.time;
+    }
+
+    function canCreateStaffAuditEvent() {
+      return request.resource.data.entity == "cashEntry"
+        ? (hasPermission("inputCash")
+          || hasPermission("manageServices")
+          || hasPermission("manageOrders")
+          || hasPermission("managePurchases"))
+        : request.resource.data.entity == "inventory"
+          ? (hasPermission("manageStock")
+          || hasPermission("manageOrders")
+          || hasPermission("managePurchases"))
+          : request.resource.data.entity == "service"
+          ? hasPermission("manageServices")
+          : request.resource.data.entity == "customerOrder"
+            ? hasPermission("manageOrders")
+            : request.resource.data.entity == "purchaseOrder"
+              ? hasPermission("managePurchases")
+              : request.resource.data.entity == "invoice"
+                ? canManageInvoices()
+                : request.resource.data.entity == "attendance"
+                  ? isStaff(request.auth.uid)
+                    && request.resource.data.action == "created"
+                    && existsAfter(/databases/$(database)/documents/attendance/$(request.resource.data.entityId))
+                    && getAfter(/databases/$(database)/documents/attendance/$(request.resource.data.entityId)).data.staffUid == request.auth.uid
+                  : request.resource.data.entity == "taskSubmission"
+                    ? isStaff(request.auth.uid)
+                      && request.resource.data.action == "submitted"
+                      && existsAfter(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.entityId))
+                      && getAfter(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.entityId)).data.staffUid == request.auth.uid
+                    : false;
+    }
+
     match /users/{userId} {
       allow get: if isOwner() || (request.auth != null && request.auth.uid == userId);
       allow list: if isOwner();
@@ -251,7 +385,8 @@ service cloud.firestore {
             || resource.data.staffUid == request.auth.uid));
       allow list: if isOwner()
         || (request.auth != null && resource.data.staffUid == request.auth.uid);
-      allow create: if isStaff(request.auth.uid)
+      allow create: if (isOwner() && validAttendanceBackup(attendanceId))
+        || (isStaff(request.auth.uid)
         && request.resource.data.staffUid == request.auth.uid
         && exists(/databases/$(database)/documents/settings/attendance)
         && request.resource.data.keys().hasOnly([
@@ -276,7 +411,7 @@ service cloud.firestore {
         && request.resource.data.distanceMeters is number
         && request.resource.data.distanceMeters >= 0
         && request.resource.data.distanceMeters <= get(/databases/$(database)/documents/settings/attendance).data.radiusMeters
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time);
     }
 
     match /tasks/{taskId} {
@@ -313,7 +448,8 @@ service cloud.firestore {
     match /taskSubmissions/{submissionId} {
       allow get, list: if isOwner()
         || (request.auth != null && resource.data.staffUid == request.auth.uid);
-      allow create: if isStaff(request.auth.uid)
+      allow create: if (isOwner() && validTaskSubmissionBackup(submissionId))
+        || (isStaff(request.auth.uid)
         && request.resource.data.keys().hasOnly([
           "taskId", "taskTitle", "staffUid", "staffName", "cycleKey",
           "status", "proofUrl", "note", "revisionNote", "submittedAt", "updatedAt"
@@ -329,7 +465,7 @@ service cloud.firestore {
         && request.resource.data.proofUrl.matches('^https://res[.]cloudinary[.]com/.+')
         && request.resource.data.note is string
         && request.resource.data.note.size() > 0
-        && request.resource.data.note.size() <= 1000;
+        && request.resource.data.note.size() <= 1000);
       allow update: if isOwner()
           && resource.data.status == "pending_review"
           && request.resource.data.status in ["completed", "revision"]
@@ -393,8 +529,8 @@ service cloud.firestore {
     match /cashSummary/{summaryId} {
       allow get: if isOwner() || hasPermission("viewCash");
       allow list: if isOwner();
-      allow create: if validSummaryCreate();
-      allow update: if validSummaryUpdate();
+      allow create: if validSummaryCreate() || validRestoredSummary();
+      allow update: if validSummaryUpdate() || validRestoredSummary();
       allow delete: if false;
     }
 
@@ -584,6 +720,7 @@ service cloud.firestore {
           && request.resource.data.supplierName.size() <= 120
           && request.resource.data.items is list
           && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 100
           && request.resource.data.inventoryIds is list
           && request.resource.data.stockUpdates is map
           && request.resource.data.totalCost is number
@@ -614,12 +751,13 @@ service cloud.firestore {
 
     match /invoices/{invoiceId} {
       allow get, list: if canManageInvoices();
-      allow create: if canManageInvoices()
-        && validInvoiceRecord()
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+      allow create: if (isOwner() && validInvoiceRecord())
+        || (canManageInvoices()
+          && validInvoiceRecord()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time);
       allow update: if canManageInvoices()
         && validInvoiceRecord()
         && request.resource.data.createdBy == resource.data.createdBy
@@ -627,6 +765,14 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
       allow delete: if canManageInvoices();
+    }
+
+    match /auditEvents/{eventId} {
+      allow get, list: if isOwner();
+      allow create: if isOwner()
+        ? validAuditEventShape()
+        : validNewAuditEvent() && canCreateStaffAuditEvent();
+      allow update, delete: if false;
     }
   }
 }

@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  addDoc,
   collection,
   doc,
   onSnapshot,
   serverTimestamp,
-  updateDoc
+  writeBatch
 } from "firebase/firestore";
 import {
+  Archive,
   AlertCircle,
   Boxes,
   Check,
   CircleDollarSign,
   ClipboardPlus,
+  History,
   PackageOpen,
   Plus,
   ShoppingBag,
@@ -24,6 +25,9 @@ import { errorMessage } from "../../auth/AuthProvider";
 import { db } from "../../firebase";
 import { getLocalDateKey } from "../attendance";
 import { EMPTY_PERMISSIONS, type StaffPermissions } from "../../types";
+import { appendAuditEventToBatch } from "./audit";
+import { OperationsBackup } from "./OperationsBackup";
+import { OperationsAuditLog } from "./OperationsAuditLog";
 import {
   createCustomerOrder,
   markCustomerOrderPickedUp,
@@ -163,7 +167,9 @@ const moduleIcons = {
   inventory: Boxes,
   services: Wrench,
   customerOrders: ShoppingBag,
-  purchaseOrders: PackageOpen
+  purchaseOrders: PackageOpen,
+  activity: History,
+  backup: Archive
 } satisfies Record<OperationModuleId, typeof CircleDollarSign>;
 
 export function OperationsWorkspace({
@@ -295,7 +301,7 @@ export function OperationsWorkspace({
         />
       )}
       {activeModule === "inventory" && (
-        <InventoryModule products={products} onFeedback={setFeedback} />
+        <InventoryModule actorUid={actorUid} products={products} onFeedback={setFeedback} />
       )}
       {activeModule === "services" && (
         <ServicesModule actorUid={actorUid} services={services} onFeedback={setFeedback} />
@@ -306,6 +312,8 @@ export function OperationsWorkspace({
       {activeModule === "purchaseOrders" && (
         <PurchasesModule actorUid={actorUid} products={products} purchases={purchases} onFeedback={setFeedback} />
       )}
+      {owner && activeModule === "activity" && <OperationsAuditLog />}
+      {owner && activeModule === "backup" && <OperationsBackup actorUid={actorUid} />}
     </div>
   );
 }
@@ -407,7 +415,10 @@ function CashModule({
   );
 }
 
-function InventoryModule({ products, onFeedback }: ModuleProps & { products: InventoryProduct[] }) {
+function InventoryModule({ actorUid, products, onFeedback }: ModuleProps & {
+  actorUid: string;
+  products: InventoryProduct[];
+}) {
   const { t } = useLanguage();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -448,8 +459,22 @@ function InventoryModule({ products, onFeedback }: ModuleProps & { products: Inv
         quantity: Number(quantity),
         updatedAt: serverTimestamp()
       };
-      if (editingId) await updateDoc(doc(db!, "inventory", editingId), product);
-      else await addDoc(collection(db!, "inventory"), { ...product, createdAt: serverTimestamp() });
+      const batch = writeBatch(db!);
+      const inventoryRef = editingId
+        ? doc(db!, "inventory", editingId)
+        : doc(collection(db!, "inventory"));
+      if (editingId) {
+        batch.update(inventoryRef, product);
+      } else {
+        batch.set(inventoryRef, { ...product, createdAt: serverTimestamp() });
+      }
+      appendAuditEventToBatch(batch, db!, {
+        actorUid,
+        action: editingId ? "updated" : "created",
+        entity: "inventory",
+        entityId: inventoryRef.id
+      });
+      await batch.commit();
       reset();
       onFeedback({ type: "success", text: editingId ? "Data barang berhasil diperbarui." : "Barang berhasil ditambahkan." });
     } catch (error) {
@@ -506,7 +531,9 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
     setSaving(true);
     onFeedback(null);
     try {
-      await addDoc(collection(db!, "services"), {
+      const batch = writeBatch(db!);
+      const serviceRef = doc(collection(db!, "services"));
+      batch.set(serviceRef, {
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         device: device.trim(),
@@ -518,6 +545,13 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      appendAuditEventToBatch(batch, db!, {
+        actorUid,
+        action: "created",
+        entity: "service",
+        entityId: serviceRef.id
+      });
+      await batch.commit();
       setCustomerName("");
       setCustomerPhone("");
       setDevice("");
@@ -533,7 +567,15 @@ function ServicesModule({ actorUid, services, onFeedback }: ModuleProps & {
 
   async function updateStatus(service: ServiceTicket, status: ServiceStatus) {
     try {
-      await updateDoc(doc(db!, "services", service.id), { status, updatedAt: serverTimestamp() });
+      const batch = writeBatch(db!);
+      batch.update(doc(db!, "services", service.id), { status, updatedAt: serverTimestamp() });
+      appendAuditEventToBatch(batch, db!, {
+        actorUid,
+        action: "status_changed",
+        entity: "service",
+        entityId: service.id
+      });
+      await batch.commit();
       onFeedback({ type: "success", text: `Status servis ${service.device} diperbarui menjadi ${serviceStatusLabel[status]}.` });
     } catch (error) {
       onFeedback({ type: "error", text: `Status servis gagal diperbarui. ${errorMessage(error)}` });
@@ -669,7 +711,15 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
 
   async function updateOrderStatus(order: CustomerOrder, status: CustomerOrderStatus) {
     try {
-      await updateDoc(doc(db!, "customerOrders", order.id), { status, updatedAt: serverTimestamp() });
+      const batch = writeBatch(db!);
+      batch.update(doc(db!, "customerOrders", order.id), { status, updatedAt: serverTimestamp() });
+      appendAuditEventToBatch(batch, db!, {
+        actorUid,
+        action: "status_changed",
+        entity: "customerOrder",
+        entityId: order.id
+      });
+      await batch.commit();
       onFeedback({ type: "success", text: `Status order diperbarui menjadi ${orderStatusLabel[status]}.` });
     } catch (error) {
       onFeedback({ type: "error", text: `Status order gagal diperbarui. ${errorMessage(error)}` });
@@ -703,7 +753,7 @@ function CustomerOrdersModule({ actorUid, products, orders, onFeedback }: Module
 
   async function handover(order: CustomerOrder) {
     try {
-      await markCustomerOrderPickedUp(db!, order.id);
+      await markCustomerOrderPickedUp(db!, order.id, actorUid);
       onFeedback({ type: "success", text: "Order diserahkan. Stok barang dikurangi satu kali bila diambil dari stok." });
     } catch (error) {
       onFeedback({ type: "error", text: `Order gagal diserahkan. ${errorMessage(error)}` });
@@ -779,11 +829,14 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
       });
       const totalCost = purchaseItems.reduce((sum, item) => sum + item.quantity * item.unitCost, 0);
       if (!Number.isSafeInteger(totalCost) || totalCost <= 0) throw new Error("Total belanja tidak valid.");
+      if (purchaseItems.length > 100) throw new Error("Satu order belanja maksimal berisi 100 baris barang.");
       const stockUpdates = purchaseItems.reduce<Record<string, number>>((totals, item) => {
         totals[item.inventoryId] = (totals[item.inventoryId] ?? 0) + item.quantity;
         return totals;
       }, {});
-      await addDoc(collection(db!, "purchaseOrders"), {
+      const batch = writeBatch(db!);
+      const purchaseRef = doc(collection(db!, "purchaseOrders"));
+      batch.set(purchaseRef, {
         supplierName: supplierName.trim(),
         items: purchaseItems,
         inventoryIds: Object.keys(stockUpdates),
@@ -794,6 +847,13 @@ function PurchasesModule({ actorUid, products, purchases, onFeedback }: ModulePr
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      appendAuditEventToBatch(batch, db!, {
+        actorUid,
+        action: "created",
+        entity: "purchaseOrder",
+        entityId: purchaseRef.id
+      });
+      await batch.commit();
       setSupplierName("");
       setItems([{ inventoryId: "", quantity: "1", unitCost: "" }]);
       onFeedback({ type: "success", text: "Order belanja dibuat. Saat diterima, biaya masuk kas dan stok bertambah otomatis." });

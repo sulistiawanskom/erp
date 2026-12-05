@@ -171,7 +171,7 @@ export function InvoiceWorkspace({ actorUid, onReturn }: InvoiceWorkspaceProps) 
           if (typeof message.invoiceNo !== "string" || !message.invoiceNo.trim()) {
             throw new Error("Nomor faktur tidak valid.");
           }
-          await deleteInvoiceRecord(message.invoiceNo);
+          await deleteInvoiceRecord(message.invoiceNo, actorUid);
           const next = invoicesRef.current.filter((invoice) => invoice.invoiceNo !== message.invoiceNo);
           updateInvoices(next);
           respond({ ok: true, invoices: next, createdCount: 0 });
@@ -244,7 +244,7 @@ export function InvoiceWorkspace({ actorUid, onReturn }: InvoiceWorkspaceProps) 
           </div>
         )}
       </div>
-      <p className="invoice-workspace-note muted">{t("Faktur tersinkron melalui Firestore. Cadangan lokal otomatis dibuat saat faktur baru pertama kali ditambahkan setiap hari; JSON dapat diunduh atau diimpor sebagai cadangan.")}</p>
+      <p className="invoice-workspace-note muted">{t("Faktur adalah dokumen penjualan dan tidak otomatis menambah ledger kas. Catat DP atau pelunasan secara terpisah pada modul kas/order agar tidak terhitung ganda.")}</p>
     </section>
   );
 }

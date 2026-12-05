@@ -7,6 +7,7 @@ import {
   type Firestore
 } from "firebase/firestore";
 import { getLocalDateKey } from "../attendance";
+import { appendAuditEventToTransaction, createAuditEventReference } from "./audit";
 import type {
   CashDirection,
   CashSource,
@@ -57,6 +58,12 @@ function appendCashAndBalance(
   const entryRef = doc(database, "cashEntries", entryId);
   const summaryRef = doc(database, "cashSummary", "main");
   transaction.set(entryRef, cashPayload(input));
+  appendAuditEventToTransaction(transaction, database, {
+    actorUid: input.actorUid,
+    action: "created",
+    entity: "cashEntry",
+    entityId: entryId
+  });
   transaction.set(summaryRef, {
     balance: increment(input.direction === "income" ? input.amount : -input.amount),
     lastEntryId: entryId,
@@ -104,6 +111,8 @@ export async function createCustomerOrder(
     ? doc(database, "cashEntries", `${input.actorUid}_${input.initialPaymentId}`)
     : null;
   const summaryRef = doc(database, "cashSummary", "main");
+  const orderAuditRef = createAuditEventReference(database);
+  const paymentAuditRef = cashEntryRef ? createAuditEventReference(database) : null;
 
   await runTransaction(database, async (transaction) => {
     const orderSnapshot = await transaction.get(orderRef);
@@ -132,6 +141,12 @@ export async function createCustomerOrder(
         lastPaymentAmount: input.downPayment
       } : {})
     });
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid: input.actorUid,
+      action: "created",
+      entity: "customerOrder",
+      entityId: input.id
+    }, orderAuditRef);
 
     if (cashEntryRef) {
       transaction.set(cashEntryRef, cashPayload({
@@ -144,6 +159,14 @@ export async function createCustomerOrder(
         sourceType: "customerOrder",
         sourceId: input.id
       }));
+      if (paymentAuditRef) {
+        appendAuditEventToTransaction(transaction, database, {
+          actorUid: input.actorUid,
+          action: "created",
+          entity: "cashEntry",
+          entityId: cashEntryRef.id
+        }, paymentAuditRef);
+      }
       transaction.set(summaryRef, {
         balance: increment(input.downPayment),
         lastEntryId: cashEntryRef.id,
@@ -169,6 +192,7 @@ export async function recordServicePayment(
   const serviceRef = doc(database, "services", serviceId);
   const entryRef = doc(database, "cashEntries", `${input.actorUid}_${input.paymentId}`);
   const summaryRef = doc(database, "cashSummary", "main");
+  const serviceAuditRef = createAuditEventReference(database);
   await runTransaction(database, async (transaction) => {
     const [serviceSnapshot, entrySnapshot] = await Promise.all([
       transaction.get(serviceRef),
@@ -190,6 +214,12 @@ export async function recordServicePayment(
       lastPaymentAmount: input.amount,
       updatedAt: serverTimestamp()
     });
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid: input.actorUid,
+      action: "payment_recorded",
+      entity: "service",
+      entityId: serviceId
+    }, serviceAuditRef);
     appendCashAndBalance(transaction, database, {
       entryId: input.paymentId,
       actorUid: input.actorUid,
@@ -211,6 +241,7 @@ export async function recordCustomerOrderPayment(
   requirePositiveAmount(input.amount, "Pembayaran");
   const orderRef = doc(database, "customerOrders", orderId);
   const entryRef = doc(database, "cashEntries", `${input.actorUid}_${input.paymentId}`);
+  const orderAuditRef = createAuditEventReference(database);
   await runTransaction(database, async (transaction) => {
     const [orderSnapshot, entrySnapshot] = await Promise.all([
       transaction.get(orderRef),
@@ -230,6 +261,12 @@ export async function recordCustomerOrderPayment(
       lastPaymentAmount: input.amount,
       updatedAt: serverTimestamp()
     });
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid: input.actorUid,
+      action: "payment_recorded",
+      entity: "customerOrder",
+      entityId: orderId
+    }, orderAuditRef);
     appendCashAndBalance(transaction, database, {
       entryId: input.paymentId,
       actorUid: input.actorUid,
@@ -245,9 +282,11 @@ export async function recordCustomerOrderPayment(
 
 export async function markCustomerOrderPickedUp(
   database: Firestore,
-  orderId: string
+  orderId: string,
+  actorUid: string
 ): Promise<void> {
   const orderRef = doc(database, "customerOrders", orderId);
+  const orderAuditRef = createAuditEventReference(database);
   await runTransaction(database, async (transaction) => {
     const orderSnapshot = await transaction.get(orderRef);
     if (!orderSnapshot.exists()) throw new Error("Data order pesanan tidak ditemukan.");
@@ -283,6 +322,20 @@ export async function markCustomerOrderPickedUp(
       pickedUpAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid,
+      action: "status_changed",
+      entity: "customerOrder",
+      entityId: orderId
+    }, orderAuditRef);
+    if (inventoryRef) {
+      appendAuditEventToTransaction(transaction, database, {
+        actorUid,
+        action: "stock_adjusted",
+        entity: "inventory",
+        entityId: inventoryRef.id
+      });
+    }
   });
 }
 
@@ -349,12 +402,24 @@ export async function receiveSupplierPurchase(
 
     stockUpdates.forEach(({ inventoryRef, quantity }) => {
       transaction.update(inventoryRef, { quantity, lastStockEventId: purchaseId, updatedAt: serverTimestamp() });
+      appendAuditEventToTransaction(transaction, database, {
+        actorUid,
+        action: "stock_adjusted",
+        entity: "inventory",
+        entityId: inventoryRef.id
+      });
     });
     transaction.update(purchaseRef, {
       status: "received",
       receivedEntryId: entryRef.id,
       receivedAt: serverTimestamp(),
       updatedAt: serverTimestamp()
+    });
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid,
+      action: "received",
+      entity: "purchaseOrder",
+      entityId: purchaseId
     });
     transaction.set(entryRef, cashPayload({
       entryId: `purchase_${purchaseId}_received`,
@@ -366,6 +431,12 @@ export async function receiveSupplierPurchase(
       sourceType: "purchaseOrder",
       sourceId: purchaseId
     }));
+    appendAuditEventToTransaction(transaction, database, {
+      actorUid,
+      action: "created",
+      entity: "cashEntry",
+      entityId: entryRef.id
+    });
     transaction.set(summaryRef, {
       balance: increment(-totalCost),
       lastEntryId: entryRef.id,

@@ -27,6 +27,7 @@ Monorepo Wawancellcomp untuk pengelolaan akun, presensi, tugas, dan operasional 
 - Modal izin perangkat tampil sekali setelah login pertama pada tiap portal dan dapat dibuka kembali dari topbar. Pengguna dapat menguji izin lokasi, kamera, mikrofon, serta Contact Picker jika tersedia.
 - Modul operasional owner mencakup ledger kas, stok, catatan servis, order pelanggan, dan order supplier. Staff hanya menerima modul yang diizinkan.
 - Staff dengan izin **Kelola Order Pesanan** juga mendapat aplikasi faktur untuk membuat, mencetak/mengekspor PDF, melihat riwayat real-time, dan mengimpor/mengekspor cadangan JSON. Faktur utama tersimpan di Firestore; snapshot JSON lokal diperbarui saat faktur baru pertama kali ditambahkan setiap hari.
+- Owner dapat mengunduh ekspor JSON Firestore, melihat 100 aktivitas metadata terbaru, dan memulihkan hanya dokumen yang belum ada. Faktur tetap dokumen terpisah dari ledger kas.
 - Data localStorage lama pada origin yang sama digabung satu kali ke Firestore tanpa menimpa nomor faktur yang sudah ada. Karena browser memisahkan penyimpanan antar-domain, ekspor JSON dari domain lama lalu impor pada domain baru untuk memigrasikan data antar-domain.
 - Pembayaran servis/order pelanggan dan penerimaan order supplier memakai Firestore transaction agar ledger kas, ringkasan saldo, order, dan stok diperbarui bersama.
 - DP/cicilan order pelanggan selalu dicatat sebagai kas masuk; stok barang baru dikurangi sekali saat order dari stok toko diserahkan.
@@ -71,7 +72,7 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
 
 3. Vite menampilkan URL portal owner di `http://localhost:5173/owner/` dan portal staff di `http://localhost:5174/staff/`.
 4. Untuk menjalankan satu portal saja gunakan `npm run dev:owner` atau `npm run dev:staff`.
-5. Validasi proyek dengan `npm run typecheck` dan `npm run build`.
+5. Validasi proyek dengan `npm run typecheck`, `npm run test:rules`, dan `npm run build`. Tes Rules menggunakan Firestore Emulator; Java diperlukan saat tes dijalankan.
 
 ## Setup Firebase awal
 
@@ -99,6 +100,21 @@ Jika pembuatan tugas menampilkan **Missing or insufficient permissions**, periks
 - UI menggunakan Firestore transaction dengan ID event untuk mencegah duplikasi saat event yang sama diproses kembali. Rules juga membatasi perubahan ledger, saldo, dan stok yang terkait transaksi.
 
 Firestore Rules membatasi akses owner berdasarkan email Auth yang dikonfigurasi. Staff hanya dapat mengakses data modul sesuai izin; mengubah navigasi UI tidak memberi akses tanpa izin Firestore. Staff dapat membaca ledger dan saldo hanya dengan izin **Lihat Saldo/Omzet Kas**; izin **Input Kas** saja hanya membuka pencatatan manual. API key Firebase di frontend bukan rahasia; perlindungan data bergantung pada Authentication dan Firestore Rules yang benar.
+
+## Cadangan dan riwayat aktivitas
+
+- Owner dapat mengekspor koleksi Firestore yang dipakai aplikasi menjadi file JSON, lalu memulihkan file hanya ke Firebase project asalnya. Pemulihan bersifat **merge missing-only**: dokumen dengan ID yang sudah ada dilewati, tanpa menimpa atau menghapus dokumen aktif. Jika proses terhenti, impor ulang file yang sama aman untuk mengisi dokumen yang masih hilang.
+- Ekspor dilakukan manual dan membaca koleksi secara berurutan, bukan snapshot atomik. Perubahan data selama ekspor dapat membuat isi lintas koleksi tidak mewakili satu waktu yang sama. Backup mencakup data profil/transaksi termasuk PII, tidak dienkripsi, dan harus disimpan di media pribadi yang terlindungi. Backup tidak mencakup akun Firebase Authentication/password maupun file foto Cloudinary; Firebase Spark tidak menyediakan backup terjadwal melalui aplikasi ini.
+- Log aktivitas menyimpan metadata (UID pelaku, jenis tindakan/entitas, ID dokumen, waktu), bukan snapshot nilai lama/baru. Rules membuat event append-only dan hanya owner dapat membaca riwayat, tetapi aplikasi GitHub Pages tidak memiliki backend tepercaya sehingga log ini bukan bukti audit forensik.
+- Faktur adalah dokumen tersendiri dan tidak otomatis menambah ledger kas. Catat pembayaran aktual melalui modul kas/order yang sesuai agar tidak terjadi penghitungan ganda.
+
+Tes Firestore Rules dapat dijalankan dari root:
+
+```bash
+npm run test:rules
+```
+
+Tes memakai Firebase CLI versi terkunci melalui `npx` dan Firestore Emulator lokal; menjalankan tes tidak menerbitkan Rules ke Firebase produksi. Terapkan `firestore.rules` secara manual hanya setelah memastikan proyek Firebase yang dipilih benar.
 
 Geofencing berjalan di browser: lokasi dihitung dengan Geolocation API dan Haversine, lalu diverifikasi UI sebelum pengiriman. Aplikasi statis di GitHub Pages dan Firebase Spark tidak memiliki backend tepercaya untuk membuktikan bahwa koordinat GPS tidak dipalsukan; jangan gunakan hasil ini sebagai verifikasi anti-kecurangan atau kontrol payroll tanpa backend yang tepercaya. Foto bukti unsigned Cloudinary juga menggunakan preset publik, jadi batasi preset di Cloudinary Console.
 
