@@ -1,0 +1,84 @@
+.invoice-workspace {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.invoice-workspace-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 18px;
+  border-radius: 15px;
+}
+
+.invoice-workspace-heading h1 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -.025em;
+}
+
+.invoice-workspace-heading p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.invoice-workspace-frame {
+  display: block;
+  width: 100%;
+  height: max(680px, calc(100dvh - 184px));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #eef2f6;
+  box-shadow: var(--shadow);
+}
+
+.invoice-workspace-frame-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.invoice-workspace-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel-solid) 94%, transparent);
+  text-align: center;
+}
+
+.invoice-workspace-loading,
+.invoice-workspace-error {
+  display: flex;
+  max-width: 460px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.invoice-workspace-error { color: var(--danger); }
+.invoice-loading-icon { animation: invoice-spin 1s linear infinite; }
+
+.invoice-workspace-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .invoice-workspace-frame {
+    height: max(720px, calc(100dvh - 150px));
+    border-radius: 12px;
+  }
+}
+
+@keyframes invoice-spin {
+  to { transform: rotate(360deg); }
+}
