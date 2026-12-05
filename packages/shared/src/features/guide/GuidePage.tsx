@@ -15,7 +15,7 @@ const glossary = [
   ["Cloud", "Layanan komputer dan penyimpanan yang dapat diakses melalui internet, bukan hanya dari satu komputer di toko."],
   ["Cloudinary", "Layanan penyimpanan gambar. Foto bukti tugas diunggah ke Cloudinary, lalu aplikasi menyimpan tautan fotonya."],
   ["Cloudinary unsigned upload", "Cara mengunggah gambar tanpa kunci rahasia di browser. Karena preset-nya dapat dilihat publik, preset perlu dibatasi di dashboard Cloudinary."],
-  ["EmailJS", "Layanan yang mengirim email dari aplikasi web melalui template. Digunakan untuk pemberitahuan tugas dadakan dan revisi."],
+  ["Zoho Mail", "Aplikasi email yang dibuka oleh portal dengan draft penerima, subjek, dan isi pesan tugas atau revisi yang sudah terisi."],
   ["Frontend", "Bagian aplikasi yang terlihat dan digunakan melalui layar, tombol, formulir, serta menu."],
   ["Firebase Authentication", "Layanan Firebase untuk memastikan siapa yang sedang masuk menggunakan email dan kata sandi."],
   ["Firebase Spark plan", "Paket gratis Firebase dengan batas penggunaan tertentu. Paket ini tidak menyediakan Cloud Functions untuk proses server khusus."],
@@ -50,7 +50,7 @@ const ownerSteps = [
   "Masuk dengan akun owner yang sudah dibuat di Firebase. Tidak ada tombol pendaftaran publik.",
   "Buka Manajemen karyawan untuk membuat akun staff, mengisi kontak, lalu centang izin modul yang dibutuhkan.",
   "Buka Presensi & lokasi untuk menyimpan titik toko, radius, dan jenis presensi. Izinkan browser mengambil lokasi jika memakai tombol lokasi saat ini.",
-  "Buka Manajemen tugas untuk memberikan tugas rutin atau dadakan. Periksa antrean review untuk menyetujui bukti atau menulis catatan revisi.",
+  "Buka Manajemen tugas untuk memberikan tugas rutin atau dadakan. Unduh PDF rincian tugas, lalu buka draft Zoho Mail untuk mengirimkannya; lampirkan PDF secara manual. Periksa antrean review untuk menyetujui bukti atau menulis catatan revisi.",
   "Buka Operasional untuk mencatat kas, mengelola stok, menerima servis, mencatat order pelanggan, dan membuat order supplier.",
   "Catat pembayaran servis ketika statusnya Selesai atau Diambil. Untuk order pelanggan, catat setiap DP/cicilan; ubah ke Siap diambil dan lunasi tagihan sebelum menyerahkan barang.",
   "Tandai order supplier Diterima hanya setelah barang benar-benar sampai. Aplikasi lalu memperbarui pengeluaran kas dan stok dalam satu transaksi."

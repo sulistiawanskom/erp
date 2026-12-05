@@ -30,11 +30,11 @@ Monorepo Wawancellcomp untuk pengelolaan akun, presensi, tugas, dan operasional 
 - Data localStorage lama pada origin yang sama digabung satu kali ke Firestore tanpa menimpa nomor faktur yang sudah ada. Karena browser memisahkan penyimpanan antar-domain, ekspor JSON dari domain lama lalu impor pada domain baru untuk memigrasikan data antar-domain.
 - Pembayaran servis/order pelanggan dan penerimaan order supplier memakai Firestore transaction agar ledger kas, ringkasan saldo, order, dan stok diperbarui bersama.
 - DP/cicilan order pelanggan selalu dicatat sebagai kas masuk; stok barang baru dikurangi sekali saat order dari stok toko diserahkan.
-- Owner mengirim notifikasi email EmailJS untuk tugas dadakan dan revisi. Tautan WhatsApp berisi pesan yang sudah diformat tersedia di tugas dadakan dan antrean revisi.
+- Aksi email pada profil, tugas baru, dan revisi membuka Zoho Mail dengan penerima, subjek, dan isi draft terisi. Rincian tugas dapat diunduh sebagai PDF lalu dilampirkan manual di compose Zoho; browser tidak mengizinkan aplikasi melampirkan file lokal secara otomatis.
 - Halaman **Panduan & istilah** tersedia dari navigasi owner maupun staff, dengan langkah sesuai peran dan kamus yang dapat dicari.
 - Kedua portal mendukung PWA: dapat dipasang di Android, iOS, dan komputer; aset aplikasi di-cache agar pembukaan berikutnya lebih cepat.
 - Tema gelap/terang dengan gaya Notion-style yang clean, tampilan responsif, sidebar desktop yang dapat diciutkan menjadi ikon, tombol logout di sidebar/topbar, dan navigasi bawah pada layar kecil.
-- `.env.example` memuat konfigurasi Firebase, Cloudinary unsigned upload, dan EmailJS.
+- `.env.example` memuat konfigurasi Firebase dan Cloudinary.
 
 ## Struktur direktori
 
@@ -61,7 +61,7 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
 
 ## Instalasi dan menjalankan lokal
 
-1. Salin `.env.example` menjadi `.env.local` di root monorepo, lalu isi konfigurasi Web App Firebase, Cloudinary unsigned upload, dan EmailJS. `.env.local` berisi konfigurasi publik untuk browser dan tidak boleh berisi kata sandi atau private key.
+1. Salin `.env.example` menjadi `.env.local` di root monorepo, lalu isi konfigurasi Web App Firebase dan Cloudinary unsigned upload. `.env.local` berisi konfigurasi publik untuk browser dan tidak boleh berisi kata sandi atau private key.
 2. Dari root, pasang dependency dan jalankan kedua aplikasi:
 
    ```bash
@@ -84,7 +84,7 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
 6. Di **Presensi & lokasi**, atur koordinat/radius dan jenis presensi. Tombol ambil lokasi memerlukan izin geolokasi browser.
 7. Di **Manajemen tugas**, pilih karyawan, frekuensi, prioritas, tanggal, dan waktu tenggat pertama. Staff dapat login dari portal di port `5174`, melihat tugas pada daftar/kalender, lalu mengirim foto bukti beserta catatan.
 8. Buat Cloudinary **unsigned upload preset**. Batasi preset hanya untuk gambar, tetapkan batas ukuran (aplikasi menerima hingga 10 MB), serta batasi transformasi dan folder sesuai kebijakan usaha.
-9. Buat template EmailJS dengan parameter template `to_email`, `to_name`, `subject`, `message`, `task_title`, `task_details`, dan `notification_type`. Tambahkan alamat `@wawancellcomp.my.id` sebagai penerima yang diizinkan pada konfigurasi EmailJS jika template membatasi penerima.
+9. Aksi **Buka Zoho Mail** membuka draft berisi email karyawan, subjek, dan rincian tugas/revisi. Untuk tugas, unduh PDF dari aplikasi lalu pilih file itu sebagai lampiran di Zoho Mail.
 10. Buka **Operasional** sebagai owner untuk membuat transaksi kas, barang, servis, order pelanggan, dan order supplier. Pada staff, modul mengikuti izin yang tersimpan di profil karyawan.
 
 Jika pembuatan tugas menampilkan **Missing or insufficient permissions**, periksa Rules yang sedang aktif di Firebase Console. Email akun harus cocok dengan `isOwner()` dan Rules yang diterbitkan harus mengizinkan field tugas `dueAt`, `priority`, `assignedToRole`, serta jenis `routine`, `adHoc`, dan `meeting`. File lokal `firestore.rules` saja tidak mengubah Rules yang aktif di Firebase.
@@ -121,21 +121,18 @@ Variabel yang dibaca pada build:
 | `VITE_OWNER_EMAIL` | Email Firebase Auth yang mendapat akses owner; samakan dengan `firestore.rules` |
 | `VITE_CLOUDINARY_CLOUD_NAME` | Cloud name Cloudinary untuk foto bukti |
 | `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned preset Cloudinary yang dibatasi |
-| `VITE_EMAILJS_SERVICE_ID` | Email service EmailJS (owner) |
-| `VITE_EMAILJS_TEMPLATE_ID` | Template notifikasi EmailJS (owner) |
-| `VITE_EMAILJS_PUBLIC_KEY` | Public key EmailJS (owner) |
 | `VITE_OWNER_BASE_PATH` | Base URL portal owner; `/owner/` |
 | `VITE_STAFF_BASE_PATH` | Base URL portal staff; `/staff/` |
 
 Firebase `databaseURL` dan `measurementId` tidak digunakan aplikasi saat ini karena integrasi aktif hanya Firebase Authentication dan Firestore (bukan Realtime Database atau Analytics). Isi `.env.local` dari `.env.example`; file tersebut sudah di-ignore oleh Git.
 
-Firebase API key, Cloudinary unsigned preset, dan EmailJS public key memang digunakan dari browser, sehingga tidak dapat dirahasiakan di aplikasi yang dipublikasikan. Jangan simpan kata sandi akun atau private key di variabel `VITE_*`. Batasi unsigned preset Cloudinary ke gambar, ukuran dan folder yang diperlukan; batasi template dan kuota di dashboard provider. Perbarui konfigurasi yang pernah terlanjur terekspos jika kebijakan akun mengharuskannya.
+Firebase API key dan Cloudinary unsigned preset memang digunakan dari browser, sehingga tidak dapat dirahasiakan di aplikasi yang dipublikasikan. Jangan simpan kata sandi akun atau private key di variabel `VITE_*`. Batasi unsigned preset Cloudinary ke gambar, ukuran dan folder yang diperlukan.
 
 ### Deploy otomatis
 
 1. Push monorepo ke repository GitHub dengan branch utama bernama `main`.
 2. Pada repository, buka **Settings → Pages**, lalu pilih **GitHub Actions** sebagai build and deployment source.
-3. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan variabel berikut dengan nilai dari `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_OWNER_EMAIL`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, dan `VITE_EMAILJS_PUBLIC_KEY`.
+3. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan variabel berikut dengan nilai dari `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_OWNER_EMAIL`, `VITE_CLOUDINARY_CLOUD_NAME`, dan `VITE_CLOUDINARY_UPLOAD_PRESET`.
 4. Push ke `main` atau jalankan workflow **Deploy Wawancellcomp to GitHub Pages** secara manual di tab **Actions**.
 5. Untuk domain kustom, record DNS `CNAME` host `erp` harus mengarah ke `wawancellcomp.github.io`. Tambahkan `erp.wawancellcomp.my.id` pada **Settings → Pages → Custom domain** repository; root `CNAME` disalin ke artifact deploy.
 6. Setelah workflow berhasil, portal tersedia pada `https://erp.wawancellcomp.my.id/owner/` dan `https://erp.wawancellcomp.my.id/staff/`.
@@ -165,7 +162,7 @@ Firebase Auth tetap menjadi layanan backend gratis pada paket Spark; deploy GitH
 | Haversine | Rumus untuk menghitung jarak antara dua koordinat di permukaan bumi. |
 | Cloudinary | Layanan penyimpanan gambar; aplikasi menyimpan tautan foto bukti setelah diunggah. |
 | Unsigned upload preset | Pengaturan Cloudinary untuk menerima unggahan dari browser tanpa server penanda tangan. Karena publik, preset perlu dibatasi. |
-| EmailJS | Layanan pengiriman email dari aplikasi web menggunakan template. |
+| Zoho Mail | Aplikasi email yang dibuka untuk membuat draft dengan penerima, subjek, dan isi pesan dari portal. |
 | Approval Workflow | Alur persetujuan. Misalnya karyawan mengirim foto tugas, lalu owner menyetujui atau meminta revisi. |
 | Permission / hak akses | Izin yang menentukan modul dan tindakan apa yang tersedia untuk akun staff. |
 | Idempotensi | Operasi yang jika dikirim ulang dengan ID sama tidak menggandakan perubahan. |
@@ -186,4 +183,4 @@ Firebase Auth tetap menjadi layanan backend gratis pada paket Spark; deploy GitH
 
 ## Batasan teknis
 
-Sistem berjalan sebagai aplikasi browser statis tanpa backend khusus. EmailJS dan Cloudinary unsigned upload bergantung pada konfigurasi publik sisi klien, jadi batasi template/preset dan kuota melalui dashboard penyedia. Geofencing dan siklus tugas rutin dihitung menggunakan tanggal/lokasi browser, sehingga bukan mekanisme anti-kecurangan tepercaya. Perubahan data operasional dan notifikasi harus diuji di Firebase/EmailJS milik usaha sebelum dipakai sehari-hari; notifikasi email yang gagal tidak membatalkan data tugas/revisi yang sudah tersimpan.
+Sistem berjalan sebagai aplikasi browser statis tanpa backend khusus. Zoho Mail dibuka sebagai compose draft dan pengguna tetap meninjau serta mengirim pesan dari akun Zoho; lampiran PDF dipilih manual karena browser tidak dapat menyuntikkan file lokal ke aplikasi email. Cloudinary unsigned upload memakai konfigurasi publik sisi klien, jadi batasi preset melalui dashboard penyedia. Geofencing dan siklus tugas rutin dihitung menggunakan tanggal/lokasi browser, sehingga bukan mekanisme anti-kecurangan tepercaya.

@@ -12,6 +12,7 @@ import {
   PERMISSION_LABELS,
   PasswordInput,
   STAFF_PERMISSIONS,
+  createZohoMailComposeUrl,
   type StaffPermission,
   type StaffPermissions
 } from "@wawancellcomp/shared";
@@ -279,7 +280,10 @@ export function EmployeeManagement({ ownerUid }: EmployeeManagementProps) {
               <div className="employee-entry" key={employee.uid}>
                 <article className="employee-row glass-panel">
                   <div className="employee-avatar">{employee.name.slice(0, 1).toUpperCase() || "K"}</div>
-                  <div className="employee-identity"><strong>{employee.name}</strong><span>{employee.email}</span></div>
+                  <div className="employee-identity">
+                    <strong>{employee.name}</strong>
+                    <a className="employee-email-link" href={createZohoMailComposeUrl(employee.email)} target="_blank" rel="noreferrer">{employee.email}</a>
+                  </div>
                   <div className="employee-role">{employee.role}</div>
                   <div className="employee-access">
                     <span>{STAFF_PERMISSIONS.filter((permission) => employee.permissions[permission]).length} hak akses</span>

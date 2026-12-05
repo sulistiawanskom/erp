@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   updateDoc
 } from "firebase/firestore";
-import { AlertCircle, Check, ClipboardList, Clock3, MessageCircle, Plus, RotateCcw, Shield, UserRound, X } from "lucide-react";
+import { AlertCircle, Check, ClipboardList, Clock3, FileDown, Mail, MessageCircle, Plus, RotateCcw, Shield, UserRound, X } from "lucide-react";
 import {
   db,
   errorMessage,
@@ -30,7 +30,12 @@ import {
   type TaskSubmissionStatus,
   useLanguage
 } from "@wawancellcomp/shared";
-import { getWhatsAppTaskLink, sendTaskNotificationEmail } from "./taskNotifications";
+import {
+  createTaskEmailDraft,
+  downloadTaskPdf,
+  getWhatsAppTaskLink,
+  type TaskEmailDetails
+} from "./taskNotifications";
 
 interface EmployeeOption {
   uid: string;
@@ -117,6 +122,26 @@ const reviewStatusLabels: Record<TaskSubmissionStatus, string> = {
   completed: "Selesai"
 };
 
+function makeTaskEmailDetails(
+  task: TaskDefinition,
+  employee: EmployeeOption | undefined,
+  revisionNote?: string,
+  dueAt?: Date
+): TaskEmailDetails {
+  return {
+    employeeEmail: employee?.email ?? "",
+    employeeName: employee?.name || task.assignedToName || "Karyawan",
+    title: task.title,
+    description: task.description,
+    kind: task.kind,
+    frequency: task.frequency,
+    role: task.assignedToRole || employee?.role || "",
+    priority: task.priority,
+    dueAt: dueAt ?? task.dueAt,
+    revisionNote
+  };
+}
+
 export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
   const { t } = useLanguage();
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -134,6 +159,7 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
   const [creating, setCreating] = useState(false);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [revisionNotes, setRevisionNotes] = useState<Record<string, string>>({});
+  const [emailAction, setEmailAction] = useState<TaskEmailDetails | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [taskDisplayMode, setTaskDisplayMode] = useState<"list" | TaskCalendarMode>("list");
   const [selectedCalendarTask, setSelectedCalendarTask] = useState<TaskCalendarSelection | null>(null);
@@ -182,6 +208,14 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
     }, (snapshotError) => setFeedback({ type: "error", text: snapshotError.message }));
   }, []);
 
+  async function handleDownloadTaskPdf(details: TaskEmailDetails) {
+    try {
+      await downloadTaskPdf(details);
+    } catch (downloadError) {
+      setFeedback({ type: "error", text: `PDF gagal dibuat. ${errorMessage(downloadError)}` });
+    }
+  }
+
   async function createTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
@@ -199,13 +233,19 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
       setFeedback({ type: "error", text: "Tanggal dan waktu tenggat tidak valid." });
       return;
     }
-    const notificationDetails = [
-      description.trim(),
-      `Tenggat: ${formatTaskDeadline(deadline)}`,
-      `${t("Prioritas")}: ${t(TASK_PRIORITY_LABELS[priority])}`,
-      employee.role ? `${t("Job desk")}: ${employee.role}` : ""
-    ].filter(Boolean).join("\n");
+    const emailDetails: TaskEmailDetails = {
+      employeeEmail: employee.email,
+      employeeName: employee.name,
+      title: title.trim(),
+      description: description.trim(),
+      kind,
+      frequency: kind === "routine" ? frequency : null,
+      role: employee.role,
+      priority,
+      dueAt: deadline
+    };
 
+    setEmailAction(null);
     setCreating(true);
     try {
       await addDoc(collection(db, "tasks"), {
@@ -222,6 +262,7 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
         createdAt: serverTimestamp(),
         createdBy: ownerUid
       });
+      setEmailAction(emailDetails);
       setTitle("");
       setDescription("");
       setKind("routine");
@@ -232,24 +273,6 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
       setDueTime(toTimeInputValue(nextDueAt));
       setAssignedTo("");
       setFeedback({ type: "success", text: `Tugas berhasil diberikan kepada ${employee.name}.` });
-      if (kind === "adHoc") {
-        try {
-          await sendTaskNotificationEmail({
-            email: employee.email,
-            name: employee.name,
-            subject: `Tugas dadakan baru: ${title.trim()}`,
-            message: `${notificationDetails || "Silakan buka aplikasi staff untuk melihat detail tugas."}`,
-            title: title.trim(),
-            details: notificationDetails,
-            notificationType: "adHocTask"
-          });
-        } catch (notificationError) {
-          setFeedback({
-            type: "error",
-            text: `Tugas berhasil dibuat, tetapi email ke ${employee.email} gagal dikirim. ${errorMessage(notificationError)}`
-          });
-        }
-      }
     } catch (createError) {
       const code = typeof createError === "object" && createError !== null && "code" in createError
         ? String(createError.code)
@@ -283,31 +306,24 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
       setRevisionNotes((current) => ({ ...current, [submission.id]: "" }));
       setSelectedCalendarTask((current) => current?.submission?.id === submission.id ? null : current);
       if (status === "completed") {
+        setEmailAction(null);
         setFeedback({ type: "success", text: `Tugas "${submission.taskTitle}" disetujui dan ditandai selesai.` });
       } else {
         const employee = employees.find((item) => item.uid === submission.staffUid);
-        const message = `Revisi tugas: ${submission.taskTitle}\nCatatan: ${revisionNote}`;
-        if (employee?.email) {
-          try {
-            await sendTaskNotificationEmail({
-              email: employee.email,
-              name: employee.name,
-              subject: `Revisi tugas: ${submission.taskTitle}`,
-              message,
-              title: submission.taskTitle,
-              details: revisionNote,
-              notificationType: "revision"
-            });
-            setFeedback({ type: "success", text: `Catatan revisi tersimpan dan email dikirim ke ${employee.email}.` });
-          } catch (notificationError) {
-            setFeedback({
-              type: "error",
-              text: `Revisi sudah tersimpan dan langsung tampil di aplikasi staff, tetapi email gagal dikirim. ${errorMessage(notificationError)}`
-            });
-          }
-        } else {
-          setFeedback({ type: "error", text: "Revisi tersimpan, tetapi email tidak dikirim karena email karyawan tidak tersedia." });
-        }
+        const task = tasks.find((item) => item.id === submission.taskId);
+        setEmailAction({
+          employeeEmail: employee?.email ?? "",
+          employeeName: employee?.name ?? submission.staffName,
+          title: submission.taskTitle,
+          description: task?.description ?? "",
+          kind: task?.kind ?? null,
+          frequency: task?.frequency ?? null,
+          role: task?.assignedToRole ?? employee?.role ?? "",
+          priority: task?.priority ?? "medium",
+          dueAt: task?.dueAt ?? null,
+          revisionNote
+        });
+        setFeedback({ type: "success", text: `Catatan revisi tersimpan dan langsung tampil di aplikasi staff${employee?.email ? ` untuk ${employee.email}` : ""}. Buka draft Zoho Mail jika ingin mengirimnya melalui email.` });
       }
     } catch (reviewError) {
       setFeedback({ type: "error", text: `Review gagal disimpan. Detail: ${errorMessage(reviewError)}` });
@@ -333,6 +349,24 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
           <span>{feedback.text}</span>
           <button className="feedback-close" aria-label="Tutup pesan" onClick={() => setFeedback(null)}><X size={16} /></button>
         </div>
+      )}
+
+      {emailAction && (
+        <section className="task-email-actions glass-panel" aria-label={t("Tindakan email tugas")}>
+          <div>
+            <strong>{emailAction.revisionNote ? t("Draft revisi siap") : t("Rincian tugas siap")}</strong>
+            <p className="muted">{t("Unduh PDF untuk dilampirkan, lalu buka draft Zoho Mail yang sudah terisi.")}</p>
+          </div>
+          <div className="inline-actions">
+            <button type="button" className="secondary-button compact-button" onClick={() => void handleDownloadTaskPdf(emailAction)}>
+              <FileDown size={15} /> {t("Unduh PDF")}
+            </button>
+            <a className="primary-button compact-button" href={createTaskEmailDraft(emailAction).url} target="_blank" rel="noreferrer">
+              <Mail size={15} /> {t("Buka Zoho Mail")}
+            </a>
+            <button type="button" className="icon-button" aria-label={t("Tutup tindakan email")} onClick={() => setEmailAction(null)}><X size={15} /></button>
+          </div>
+        </section>
       )}
 
       <section className="form-panel glass-panel">
@@ -472,25 +506,37 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
           <div className="empty-state glass-panel"><div className="empty-icon"><ClipboardList size={22} /></div><h3>{t("Belum ada tugas aktif")}</h3><p className="muted">{t("Buat tugas pertama untuk anggota tim Anda.")}</p></div>
         ) : taskDisplayMode === "list" ? (
           <div className="owner-task-list">
-            {tasks.map((task) => (
-              <article className="owner-task-row glass-panel" key={task.id}>
-                <div className="quick-icon"><ClipboardList size={18} /></div>
-                <div className="owner-task-copy">
-                  <strong>{task.title}</strong>
-                  <span>{task.assignedToName || t("Karyawan")} · {task.assignedToRole || t("Tanpa kategori")} · {task.kind === "routine" && task.frequency ? t(TASK_FREQUENCY_LABELS[task.frequency]) : t(task.kind === "meeting" ? "Rapat" : "Tugas Langsung")}</span>
-                  <span className="task-list-deadline"><Clock3 size={12} /> {t("Tenggat pertama:")} {formatTaskDeadline(task.dueAt)}</span>
-                </div>
-                <span className={`task-priority-pill priority-${task.priority}`}>{t(TASK_PRIORITY_LABELS[task.priority])}</span>
-                <span className={`task-type-pill ${task.kind === "routine" ? "routine-pill" : task.kind === "meeting" ? "meeting-pill" : "adhoc-pill"}`}>{task.kind === "routine" ? t("RUTIN") : t(task.kind === "meeting" ? "RAPAT" : "TUGAS LANGSUNG")}</span>
-                {task.kind === "adHoc" && (() => {
-                  const employee = employees.find((item) => item.uid === task.assignedTo);
-                  const link = employee
-                    ? getWhatsAppTaskLink(employee.whatsapp, `${t("Tugas Langsung")}: ${task.title}\n${task.description || ""}\n${t("Tenggat")}: ${formatTaskDeadline(task.dueAt)}\n${t("Prioritas")}: ${t(TASK_PRIORITY_LABELS[task.priority])}`)
-                    : null;
-                  return link ? <a className="secondary-button compact-button" href={link} target="_blank" rel="noreferrer"><MessageCircle size={15} /> Kirim ke WA</a> : <span className="muted">No. WA belum diatur</span>;
-                })()}
-              </article>
-            ))}
+            {tasks.map((task) => {
+              const employee = employees.find((item) => item.uid === task.assignedTo);
+              const emailDetails = makeTaskEmailDetails(task, employee);
+              const emailDraft = createTaskEmailDraft(emailDetails);
+              const whatsAppLink = task.kind === "adHoc" && employee
+                ? getWhatsAppTaskLink(employee.whatsapp, `${t("Tugas Langsung")}: ${task.title}\n${task.description || ""}\n${t("Tenggat")}: ${formatTaskDeadline(task.dueAt)}\n${t("Prioritas")}: ${t(TASK_PRIORITY_LABELS[task.priority])}`)
+                : null;
+              return (
+                <article className="owner-task-row glass-panel" key={task.id}>
+                  <div className="quick-icon"><ClipboardList size={18} /></div>
+                  <div className="owner-task-copy">
+                    <strong>{task.title}</strong>
+                    <span>{task.assignedToName || t("Karyawan")} · {task.assignedToRole || t("Tanpa kategori")} · {task.kind === "routine" && task.frequency ? t(TASK_FREQUENCY_LABELS[task.frequency]) : t(task.kind === "meeting" ? "Rapat" : "Tugas Langsung")}</span>
+                    <span className="task-list-deadline"><Clock3 size={12} /> {t("Tenggat pertama:")} {formatTaskDeadline(task.dueAt)}</span>
+                  </div>
+                  <span className={`task-priority-pill priority-${task.priority}`}>{t(TASK_PRIORITY_LABELS[task.priority])}</span>
+                  <span className={`task-type-pill ${task.kind === "routine" ? "routine-pill" : task.kind === "meeting" ? "meeting-pill" : "adhoc-pill"}`}>{task.kind === "routine" ? t("RUTIN") : t(task.kind === "meeting" ? "RAPAT" : "TUGAS LANGSUNG")}</span>
+                  <div className="task-email-buttons">
+                    <button className="secondary-button compact-button" type="button" onClick={() => void handleDownloadTaskPdf(emailDetails)}>
+                      <FileDown size={14} /> {t("PDF tugas")}
+                    </button>
+                    {employee?.email && (
+                      <a className="secondary-button compact-button" href={emailDraft.url} target="_blank" rel="noreferrer">
+                        <Mail size={14} /> {t("Zoho Mail")}
+                      </a>
+                    )}
+                    {whatsAppLink && <a className="secondary-button compact-button" href={whatsAppLink} target="_blank" rel="noreferrer"><MessageCircle size={14} /> {t("Kirim ke WA")}</a>}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <TaskCalendar
@@ -528,6 +574,28 @@ export function OwnerTasks({ ownerUid, onOpenOperations }: OwnerTasksProps) {
             </div>
             <p className="task-detail-assignee">{t("Ditugaskan kepada")} <strong>{selectedCalendarTask.task.assignedToName || t("Karyawan")}</strong></p>
             <p className="task-detail-description">{selectedCalendarTask.task.description || t("Tidak ada instruksi tambahan.")}</p>
+            {(() => {
+              const employee = employees.find((item) => item.uid === selectedCalendarTask.task.assignedTo);
+              const details = makeTaskEmailDetails(
+                selectedCalendarTask.task,
+                employee,
+                undefined,
+                selectedCalendarTask.occurrence.dueAt
+              );
+              const draft = createTaskEmailDraft(details);
+              return (
+                <div className="task-email-buttons task-detail-email-actions">
+                  <button className="secondary-button compact-button" type="button" onClick={() => void handleDownloadTaskPdf(details)}>
+                    <FileDown size={14} /> {t("PDF tugas")}
+                  </button>
+                  {employee?.email && (
+                    <a className="secondary-button compact-button" href={draft.url} target="_blank" rel="noreferrer">
+                      <Mail size={14} /> {t("Buka Zoho Mail")}
+                    </a>
+                  )}
+                </div>
+              );
+            })()}
             {selectedCalendarTask.submission ? (
               <div className="task-detail-submission">
                 <span className={`task-status status-${selectedCalendarTask.submission.status}`}>{t(reviewStatusLabels[selectedCalendarTask.submission.status])}</span>

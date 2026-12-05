@@ -37,6 +37,7 @@ import {
 import { errorMessage } from "../../auth/AuthProvider";
 import { db } from "../../firebase";
 import { uploadCloudinaryImage } from "../cloudinary";
+import { createZohoMailComposeUrl } from "../zohoMail";
 import { type SocialLink, type UserProfile } from "../../types";
 import { PasswordInput } from "../../ui/PasswordInput";
 import { useLanguage } from "../../i18n/LanguageProvider";
@@ -413,7 +414,20 @@ export function AccountProfile({ authUser, profile, audience }: AccountProfilePr
           </div>
           <div className="profile-identity">
             <h2>{displayName || t("Nama belum diatur")}</h2>
-            <p><Mail size={14} />{profile.email || authUser.email || t("Email tidak tersedia")}</p>
+            <p>
+              <Mail size={14} />
+              <span>{profile.email || authUser.email || t("Email tidak tersedia")}</span>
+              {(profile.email || authUser.email) && (
+                <a
+                  className="profile-email-link"
+                  href={createZohoMailComposeUrl(profile.email || authUser.email || "")}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("Buka Zoho Mail")}
+                </a>
+              )}
+            </p>
             <div className="profile-identity-badges">
               <span className="profile-chip"><UsersRound size={13} />{audience === "owner" ? t("Owner") : profile.role || "Staff"}</span>
               {profile.title && <span className="profile-chip">{profile.title}</span>}

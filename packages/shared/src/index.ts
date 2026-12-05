@@ -9,6 +9,7 @@ export * from "./features/operations/transactions";
 export * from "./features/operations/types";
 export * from "./features/profile/AccountProfile";
 export * from "./features/tasks";
+export * from "./features/zohoMail";
 export * from "./firebase";
 export * from "./types";
 export * from "./ui/LoginPage";

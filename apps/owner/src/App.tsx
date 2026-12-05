@@ -29,6 +29,7 @@ import {
   LoginPage,
   OperationsWorkspace,
   ThemeToggle,
+  createZohoMailComposeUrl,
   useAuth,
   useLanguage
 } from "@wawancellcomp/shared";
@@ -68,7 +69,9 @@ export default function App() {
           <h1>{t("Akses owner diperlukan")}</h1>
           <p className="muted">{error || t("Akun ini belum terdaftar sebagai owner. Hubungi administrator.")}</p>
           <p className="muted">
-            {t("Email")}: <code>{user.email ?? t("Tidak tersedia")}</code><br />
+            {t("Email")}: {user.email ? (
+              <a href={createZohoMailComposeUrl(user.email)} target="_blank" rel="noreferrer">{user.email}</a>
+            ) : <code>{t("Tidak tersedia")}</code>}<br />
             UID: <code>{user.uid}</code>
           </p>
           <button className="secondary-button" onClick={() => void logout()}><LogOut size={16} /> {t("Keluar")}</button>
