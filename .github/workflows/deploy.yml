@@ -56,6 +56,12 @@ jobs:
           VITE_CLOUDINARY_CLOUD_NAME: ${{ vars.VITE_CLOUDINARY_CLOUD_NAME }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ vars.VITE_CLOUDINARY_UPLOAD_PRESET }}
         run: npm run build --workspace @wawancellcomp/staff
+      - name: Verify portal base paths
+        run: |
+          grep -q 'src="/owner/' apps/owner/dist/index.html
+          grep -q 'href="/owner/' apps/owner/dist/index.html
+          grep -q 'src="/staff/' apps/staff/dist/index.html
+          grep -q 'href="/staff/' apps/staff/dist/index.html
       - name: Assemble Pages site
         run: |
           mkdir -p site/owner site/staff
@@ -63,6 +69,7 @@ jobs:
           cp -R apps/staff/dist/. site/staff/
           cp pages/index.html site/index.html
           printf 'erp.wawancellcomp.my.id\n' > site/CNAME
+          test "$(cat site/CNAME)" = "erp.wawancellcomp.my.id"
           touch site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
