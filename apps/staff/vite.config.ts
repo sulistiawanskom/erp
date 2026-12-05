@@ -5,7 +5,7 @@ import path from "node:path";
 
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(__dirname, "../.."), "");
-  const basePath = rootEnv.VITE_STAFF_BASE_PATH || "/";
+  const basePath = rootEnv.VITE_STAFF_BASE_PATH || "/staff/";
   return {
     base: basePath,
     envDir: path.resolve(__dirname, "../.."),

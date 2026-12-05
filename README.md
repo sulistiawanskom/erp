@@ -59,7 +59,7 @@ firestore.rules          Aturan akses profil, presensi, tugas, review, serta ope
    npm run dev
    ```
 
-3. Vite menampilkan URL portal owner di `http://localhost:5173` dan portal staff di `http://localhost:5174`.
+3. Vite menampilkan URL portal owner di `http://localhost:5173/owner/` dan portal staff di `http://localhost:5174/staff/`.
 4. Untuk menjalankan satu portal saja gunakan `npm run dev:owner` atau `npm run dev:staff`.
 5. Validasi proyek dengan `npm run typecheck` dan `npm run build`.
 
@@ -113,7 +113,7 @@ Geofencing berjalan di browser: lokasi dihitung dengan Geolocation API dan Haver
 
 ## Build dan GitHub Pages
 
-GitHub Pages hanya menyajikan file statis. Workflow `.github/workflows/deploy.yml` otomatis membangun kedua aplikasi ke subpath `/<nama-repo>/owner/` dan `/<nama-repo>/staff/`, merakit hasilnya menjadi satu artifact, lalu deploy setiap push ke branch `main`. Workflow juga dapat dijalankan manual dari tab **Actions**.
+GitHub Pages hanya menyajikan file statis. Workflow `.github/workflows/deploy.yml` membangun portal ke `/owner/` dan `/staff/`, memverifikasi jalur asset dan menyertakan `CNAME` di artifact sebelum deploy ke domain kustom.
 
 ### Konfigurasi `.env.local`
 
@@ -132,8 +132,8 @@ Variabel yang dibaca pada build:
 | `VITE_EMAILJS_SERVICE_ID` | Email service EmailJS (owner) |
 | `VITE_EMAILJS_TEMPLATE_ID` | Template notifikasi EmailJS (owner) |
 | `VITE_EMAILJS_PUBLIC_KEY` | Public key EmailJS (owner) |
-| `VITE_OWNER_BASE_PATH` | Base URL portal owner; `/` lokal, `/<repo>/owner/` di Pages |
-| `VITE_STAFF_BASE_PATH` | Base URL portal staff; `/` lokal, `/<repo>/staff/` di Pages |
+| `VITE_OWNER_BASE_PATH` | Base URL portal owner; `/owner/` |
+| `VITE_STAFF_BASE_PATH` | Base URL portal staff; `/staff/` |
 
 Firebase `databaseURL` dan `measurementId` tidak digunakan aplikasi saat ini karena integrasi aktif hanya Firebase Authentication dan Firestore (bukan Realtime Database atau Analytics). Isi `.env.local` dari `.env.example`; file tersebut sudah di-ignore oleh Git.
 
@@ -145,9 +145,10 @@ Firebase API key, Cloudinary unsigned preset, dan EmailJS public key memang digu
 2. Pada repository, buka **Settings → Pages**, lalu pilih **GitHub Actions** sebagai build and deployment source.
 3. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan variabel berikut dengan nilai dari `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, dan `VITE_EMAILJS_PUBLIC_KEY`.
 4. Push ke `main` atau jalankan workflow **Deploy Wawancellcomp to GitHub Pages** secara manual di tab **Actions**.
-5. Setelah workflow berhasil, portal tersedia pada `https://<akun>.github.io/<nama-repo>/owner/` dan `https://<akun>.github.io/<nama-repo>/staff/`.
-6. Tambahkan domain GitHub Pages ke **Firebase Authentication → Settings → Authorized domains**. Pastikan Firestore Rules sudah diterapkan dan UID owner sudah benar sebelum digunakan.
-7. Buka URL HTTPS di perangkat. Android/desktop bisa memilih **Install app** dari menu browser. Di iOS/iPadOS, buka dengan Safari → **Bagikan** → **Tambahkan ke Layar Utama**.
+5. Untuk domain kustom, record DNS `CNAME` host `erp` harus mengarah ke `wawancellcomp.github.io`. Tambahkan `erp.wawancellcomp.my.id` pada **Settings → Pages → Custom domain** repository; root `CNAME` disalin ke artifact deploy.
+6. Setelah workflow berhasil, portal tersedia pada `https://erp.wawancellcomp.my.id/owner/` dan `https://erp.wawancellcomp.my.id/staff/`.
+7. Tambahkan `erp.wawancellcomp.my.id` ke **Firebase Authentication → Settings → Authorized domains**. Pastikan Firestore Rules sudah diterapkan dan UID owner sudah benar sebelum digunakan.
+8. Buka URL HTTPS di perangkat. Android/desktop bisa memilih **Install app** dari menu browser. Di iOS/iPadOS, buka dengan Safari → **Bagikan** → **Tambahkan ke Layar Utama**.
 
 Setiap portal memiliki manifest dan ikon sendiri. Service worker menyimpan aset statis untuk mempercepat pembukaan berikutnya; transaksi dan data tetap memerlukan koneksi internet ke Firebase. Jangan mengandalkan cache PWA sebagai penyimpanan offline untuk laporan kas.
 

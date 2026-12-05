@@ -29,7 +29,7 @@ jobs:
         run: npm ci
       - name: Build owner portal
         env:
-          VITE_OWNER_BASE_PATH: /${{ github.event.repository.name }}/owner/
+          VITE_OWNER_BASE_PATH: /owner/
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -44,7 +44,7 @@ jobs:
         run: npm run build --workspace @wawancellcomp/owner
       - name: Build staff portal
         env:
-          VITE_STAFF_BASE_PATH: /${{ github.event.repository.name }}/staff/
+          VITE_STAFF_BASE_PATH: /staff/
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -54,12 +54,20 @@ jobs:
           VITE_CLOUDINARY_CLOUD_NAME: ${{ vars.VITE_CLOUDINARY_CLOUD_NAME }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ vars.VITE_CLOUDINARY_UPLOAD_PRESET }}
         run: npm run build --workspace @wawancellcomp/staff
+      - name: Verify portal base paths
+        run: |
+          grep -q 'src="/owner/' apps/owner/dist/index.html
+          grep -q 'href="/owner/' apps/owner/dist/index.html
+          grep -q 'src="/staff/' apps/staff/dist/index.html
+          grep -q 'href="/staff/' apps/staff/dist/index.html
       - name: Assemble Pages site
         run: |
           mkdir -p site/owner site/staff
           cp -R apps/owner/dist/. site/owner/
           cp -R apps/staff/dist/. site/staff/
           cp pages/index.html site/index.html
+          cp CNAME site/CNAME
+          test "$(cat site/CNAME)" = "erp.wawancellcomp.my.id"
           touch site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
