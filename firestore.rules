@@ -19,6 +19,54 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.permissions[permission] == true;
     }
 
+    function canManageInvoices() {
+      return isOwner() || hasPermission("manageOrders");
+    }
+
+    function validInvoiceRecord() {
+      return request.resource.data.keys().hasOnly([
+          "invoiceNo", "date", "status", "signer", "services", "customer", "items",
+          "subtotal", "discount", "dp", "grandTotal", "notes", "createdBy", "createdAt",
+          "updatedBy", "updatedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "invoiceNo", "date", "status", "signer", "services", "customer", "items",
+          "subtotal", "discount", "dp", "grandTotal", "notes", "createdBy", "createdAt",
+          "updatedBy", "updatedAt"
+        ])
+        && request.resource.data.invoiceNo is string
+        && request.resource.data.invoiceNo.size() > 0
+        && request.resource.data.invoiceNo.size() <= 100
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.status in ["Lunas", "DP / Tempo"]
+        && request.resource.data.signer is string
+        && request.resource.data.signer.size() <= 120
+        && request.resource.data.services is list
+        && request.resource.data.services.size() <= 10
+        && request.resource.data.customer is map
+        && request.resource.data.customer.keys().hasOnly(["name", "address", "phone"])
+        && request.resource.data.customer.keys().hasAll(["name", "address", "phone"])
+        && request.resource.data.customer.name is string
+        && request.resource.data.customer.name.size() <= 120
+        && request.resource.data.customer.address is string
+        && request.resource.data.customer.address.size() <= 500
+        && request.resource.data.customer.phone is string
+        && request.resource.data.customer.phone.size() <= 40
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 100
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal >= 0
+        && request.resource.data.discount is number
+        && request.resource.data.discount >= 0
+        && request.resource.data.dp is number
+        && request.resource.data.dp >= 0
+        && request.resource.data.grandTotal is number
+        && request.resource.data.grandTotal >= 0
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 2000;
+    }
+
     function canReadInventory() {
       return isOwner()
         || hasPermission("manageStock")
@@ -559,6 +607,23 @@ service cloud.firestore {
             "expense"
           ));
       allow delete: if isOwner();
+    }
+
+    match /invoices/{invoiceId} {
+      allow get, list: if canManageInvoices();
+      allow create: if canManageInvoices()
+        && validInvoiceRecord()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if canManageInvoices()
+        && validInvoiceRecord()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if canManageInvoices();
     }
   }
 }

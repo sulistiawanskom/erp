@@ -15,6 +15,7 @@ import {
   ClipboardList,
   ShoppingBag,
   Smartphone,
+  ReceiptText,
   UserRound,
   Wrench
 } from "lucide-react";
@@ -36,9 +37,10 @@ import {
 } from "@wawancellcomp/shared";
 import { AttendancePage } from "./features/attendance/AttendancePage";
 import { useAttendance } from "./features/attendance/useAttendance";
+import { InvoiceWorkspace } from "./features/invoices/InvoiceWorkspace";
 import { StaffTasks } from "./features/tasks/StaffTasks";
 
-type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | null;
+type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | "invoices" | null;
 
 const permissionIcons = {
   viewCash: CircleDollarSign,
@@ -108,11 +110,15 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
       && activeView !== "tasks"
       && activeView !== "guide"
       && activeView !== "profile"
+      && activeView !== "invoices"
       && !availablePermissions.includes(activeView)
     ) {
       setActiveView(null);
     }
-  }, [activeView, availablePermissions.join("|")]);
+    if (activeView === "invoices" && !permissions.manageOrders) {
+      setActiveView(null);
+    }
+  }, [activeView, availablePermissions.join("|"), permissions.manageOrders]);
 
   useEffect(() => {
     if (
@@ -140,9 +146,11 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
         ? t("Panduan & istilah")
         : activeView === "profile"
           ? t("Profil saya")
-      : activeView
-        ? t(PERMISSION_LABELS[activeView])
-        : t("Beranda");
+          : activeView === "invoices"
+            ? t("Faktur")
+            : activeView
+              ? t(PERMISSION_LABELS[activeView])
+              : t("Beranda");
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "app-shell-collapsed" : ""}`}>
@@ -189,6 +197,15 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
           >
             <ClipboardList size={18} /><span>{t("Tugas saya")}</span>
           </button>
+          {permissions.manageOrders && (
+            <button
+              className={`nav-link ${activeView === "invoices" ? "nav-link-active" : ""}`}
+              title={sidebarCollapsed ? t("Faktur") : undefined}
+              onClick={() => setActiveView("invoices")}
+            >
+              <ReceiptText size={18} /><span>{t("Faktur")}</span>
+            </button>
+          )}
           <button
             className={`nav-link ${activeView === "guide" ? "nav-link-active" : ""}`}
             title={sidebarCollapsed ? t("Panduan") : undefined}
@@ -244,6 +261,10 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
             <AccountProfile authUser={authUser} profile={profile} audience="staff" />
           ) : activeView === "tasks" ? (
             <StaffTasks staffUid={staffUid} staffName={staffName} />
+          ) : activeView === "invoices" ? (
+            permissions.manageOrders
+              ? <InvoiceWorkspace actorUid={staffUid} onReturn={() => setActiveView(null)} />
+              : null
           ) : activeView === "guide" ? (
             <GuidePage audience="staff" />
           ) : activeView ? (
@@ -296,6 +317,13 @@ function StaffHome({ name, role, permissions, onSelect }: StaffHomeProps) {
             <span><strong>{t("Tugas saya")}</strong><small>{t("Lihat dan kirim bukti pekerjaan")}</small></span>
             <span className="access-enabled"><i /> {t("Aktif")}</span>
           </button>
+          {permissions.includes("manageOrders") && (
+            <button className="quick-card glass-panel" onClick={() => onSelect("invoices")}>
+              <span className="quick-icon"><ReceiptText size={19} /></span>
+              <span><strong>{t("Faktur")}</strong><small>{t("Buat, cetak, dan lihat riwayat faktur")}</small></span>
+              <span className="access-enabled"><i /> {t("Aktif")}</span>
+            </button>
+          )}
           <button className="quick-card glass-panel" onClick={() => onSelect("profile")}>
             <span className="quick-icon"><UserRound size={19} /></span>
             <span><strong>{t("Profil saya")}</strong><small>{t("Kelola informasi dan keamanan akun")}</small></span>
