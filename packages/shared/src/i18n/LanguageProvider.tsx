@@ -26,6 +26,8 @@ const translations: Record<string, string> = {
   "Kelola Order Pesanan": "Manage customer orders",
   "Kelola Order Belanja": "Manage purchase orders",
   "Faktur": "Invoices",
+  "POS": "POS",
+  "Kasir cepat terhubung ke Kelola Stok dan Faktur": "Quick cashier connected to Inventory and Invoices",
   "Buat, cetak, dan lihat riwayat faktur": "Create, print, and review invoices",
   "Aplikasi faktur Wawancellcomp": "Wawancellcomp invoice app",
   "Faktur tersinkron melalui Firestore. Cadangan lokal otomatis dibuat saat faktur baru pertama kali ditambahkan setiap hari; JSON dapat diunduh atau diimpor sebagai cadangan.": "Invoices sync through Firestore. A local backup is automatically created when the first new invoice is added each day; JSON backups can be downloaded or imported.",

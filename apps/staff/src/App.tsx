@@ -14,6 +14,7 @@ import {
   PackageOpen,
   ClipboardList,
   ShoppingBag,
+  ShoppingCart,
   Smartphone,
   ReceiptText,
   UserRound,
@@ -26,6 +27,7 @@ import {
   AccountProfile,
   DemoWorkspace,
   OperationsWorkspace,
+  PosWorkspace,
   PERMISSION_LABELS,
   STAFF_PERMISSIONS,
   ThemeToggle,
@@ -40,7 +42,7 @@ import { useAttendance } from "./features/attendance/useAttendance";
 import { InvoiceWorkspace } from "./features/invoices/InvoiceWorkspace";
 import { StaffTasks } from "./features/tasks/StaffTasks";
 
-type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | "invoices" | null;
+type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | "invoices" | "pos" | null;
 
 const permissionIcons = {
   viewCash: CircleDollarSign,
@@ -98,6 +100,7 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
   const automaticAttendanceOpened = useRef(false);
   const availablePermissions = STAFF_PERMISSIONS.filter((permission) => permissions[permission] === true);
   const visiblePermissions = availablePermissions.filter((permission) => !(permission === "inputCash" && permissions.viewCash));
+  const canAccessPos = permissions.manageStock || permissions.manageOrders || permissions.managePurchases;
 
   useEffect(() => {
     localStorage.setItem("wawancellcomp-staff-sidebar-collapsed", String(sidebarCollapsed));
@@ -111,6 +114,7 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
       && activeView !== "guide"
       && activeView !== "profile"
       && activeView !== "invoices"
+      && activeView !== "pos"
       && !availablePermissions.includes(activeView)
     ) {
       setActiveView(null);
@@ -118,7 +122,10 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
     if (activeView === "invoices" && !permissions.manageOrders) {
       setActiveView(null);
     }
-  }, [activeView, availablePermissions.join("|"), permissions.manageOrders]);
+    if (activeView === "pos" && !canAccessPos) {
+      setActiveView(null);
+    }
+  }, [activeView, availablePermissions.join("|"), permissions.manageOrders, canAccessPos]);
 
   useEffect(() => {
     if (
@@ -146,11 +153,13 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
         ? t("Panduan & istilah")
         : activeView === "profile"
           ? t("Profil saya")
-          : activeView === "invoices"
-            ? t("Faktur")
-            : activeView
-              ? t(PERMISSION_LABELS[activeView])
-              : t("Beranda");
+            : activeView === "invoices"
+              ? t("Faktur")
+              : activeView === "pos"
+                ? t("POS")
+                : activeView
+                  ? t(PERMISSION_LABELS[activeView])
+                  : t("Beranda");
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "app-shell-collapsed" : ""}`}>
@@ -197,6 +206,15 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
           >
             <ClipboardList size={18} /><span>{t("Tugas saya")}</span>
           </button>
+          {canAccessPos && (
+            <button
+              className={`nav-link ${activeView === "pos" ? "nav-link-active" : ""}`}
+              title={sidebarCollapsed ? t("POS") : undefined}
+              onClick={() => setActiveView("pos")}
+            >
+              <ShoppingCart size={18} /><span>{t("POS")}</span>
+            </button>
+          )}
           {permissions.manageOrders && (
             <button
               className={`nav-link ${activeView === "invoices" ? "nav-link-active" : ""}`}
@@ -265,6 +283,17 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
             permissions.manageOrders
               ? <InvoiceWorkspace actorUid={staffUid} onReturn={() => setActiveView(null)} />
               : null
+          ) : activeView === "pos" ? (
+            canAccessPos ? (
+              <PosWorkspace
+                actorUid={staffUid}
+                actorName={staffName}
+                permissions={permissions}
+                onBack={() => setActiveView(null)}
+                onOpenStock={permissions.manageStock ? () => setActiveView("manageStock") : undefined}
+                onOpenInvoices={permissions.manageOrders ? () => setActiveView("invoices") : undefined}
+              />
+            ) : null
           ) : activeView === "guide" ? (
             <GuidePage audience="staff" />
           ) : activeView ? (
@@ -317,6 +346,13 @@ function StaffHome({ name, role, permissions, onSelect }: StaffHomeProps) {
             <span><strong>{t("Tugas saya")}</strong><small>{t("Lihat dan kirim bukti pekerjaan")}</small></span>
             <span className="access-enabled"><i /> {t("Aktif")}</span>
           </button>
+          {(permissions.includes("manageStock") || permissions.includes("manageOrders") || permissions.includes("managePurchases")) && (
+            <button className="quick-card glass-panel" onClick={() => onSelect("pos")}>
+              <span className="quick-icon"><ShoppingCart size={19} /></span>
+              <span><strong>{t("POS")}</strong><small>{t("Kasir cepat terhubung ke Kelola Stok dan Faktur")}</small></span>
+              <span className="access-enabled"><i /> {t("Aktif")}</span>
+            </button>
+          )}
           {permissions.includes("manageOrders") && (
             <button className="quick-card glass-panel" onClick={() => onSelect("invoices")}>
               <span className="quick-icon"><ReceiptText size={19} /></span>

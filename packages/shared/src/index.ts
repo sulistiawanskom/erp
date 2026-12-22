@@ -7,6 +7,7 @@ export * from "./features/guide/GuidePage";
 export * from "./features/operations/OperationsWorkspace";
 export * from "./features/operations/transactions";
 export * from "./features/operations/types";
+export * from "./features/pos/PosWorkspace";
 export * from "./features/profile/AccountProfile";
 export * from "./features/tasks";
 export * from "./firebase";
