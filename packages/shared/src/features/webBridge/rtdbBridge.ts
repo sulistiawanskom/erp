@@ -15,7 +15,10 @@ import { db, rtdb } from "../../firebase";
 import { createCustomerOrder } from "../operations/transactions";
 
 export const RTDB_TICKETS_PATH = "wawancellcomp/tickets";
+export const RTDB_PHOTOBOOTH_PATH = "pendaftaran";
+export const RTDB_PHOTOBOOTH_PACKAGES_PATH = "settings/paket";
 export const DEFAULT_WEB_TICKET_LIMIT = 50;
+export const DEFAULT_PHOTOBOOTH_LIMIT = 50;
 
 export const WEB_TICKET_STATUS_OPTIONS = [
   "Diterima",
@@ -23,6 +26,15 @@ export const WEB_TICKET_STATUS_OPTIONS = [
   "Diproses",
   "Siap Diambil",
   "Selesai",
+  "Dibatalkan"
+] as const;
+
+export const PHOTOBOOTH_STATUS_OPTIONS = [
+  "Menunggu",
+  "Diterima",
+  "Dipanggil",
+  "Selesai",
+  "Ditolak",
   "Dibatalkan"
 ] as const;
 
@@ -358,4 +370,248 @@ export async function updateWebTicketTracking(
   }
 
   await update(ref(rtdb, `${RTDB_TICKETS_PATH}/${ticketCode}`), patch);
+}
+
+export interface PhotoboothBooking {
+  id: string;
+  antrean: string;
+  nama: string;
+  nohp: string;
+  email: string;
+  ig: string;
+  lomba: boolean;
+  paket: string;
+  waktu: string;
+  voucher: string;
+  status: string;
+  tipe: string;
+  timestamp: number;
+  tambahOrang: number;
+  tambahCetak: number;
+  ukuranCetak: string;
+  pesanAdmin: string;
+  acceptedDeviceId: string;
+  boothOpenedAt: number;
+  completedAt: number;
+  packagePrice: number;
+  erpEstimatedPrice: number;
+  erpSyncedAt: string;
+  erpTarget: WebTicketErpTarget | "";
+  erpDocId: string;
+  erpSyncedBy: string;
+}
+
+function asBoolean(value: unknown): boolean {
+  return value === true || value === "true";
+}
+
+function normalizePhotoboothPhone(rawPhone: string): string {
+  const cleaned = rawPhone.trim();
+  if (!cleaned || /^0+$/.test(cleaned)) return "";
+  return cleaned.slice(0, 30);
+}
+
+function safePhotoboothErpDocId(bookingId: string): string {
+  const cleaned = bookingId.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+  return `pb_${cleaned || Date.now()}`;
+}
+
+async function fetchPhotoboothPackagePrices(): Promise<Map<string, number>> {
+  const prices = new Map<string, number>();
+  if (!rtdb) return prices;
+  try {
+    const snap = await get(ref(rtdb, RTDB_PHOTOBOOTH_PACKAGES_PATH));
+    if (!snap.exists()) return prices;
+    const rawMap = snap.val();
+    if (!isRecord(rawMap)) return prices;
+    for (const entry of Object.values(rawMap)) {
+      if (!isRecord(entry)) continue;
+      const nama = asString(entry.nama);
+      const harga = Math.max(0, Math.round(asNumber(entry.harga)));
+      if (nama && harga > 0) {
+        prices.set(nama.toLowerCase(), harga);
+      }
+    }
+  } catch {
+    // Non-fatal: admin can still enter price manually if settings/paket is unavailable.
+  }
+  return prices;
+}
+
+function normalizePhotoboothBooking(
+  key: string,
+  raw: unknown,
+  packagePrices: Map<string, number>
+): PhotoboothBooking | null {
+  if (!isRecord(raw)) return null;
+  const id = key.trim();
+  if (!id) return null;
+
+  const paket = asString(raw.paket) || "Paket Photobooth";
+  const targetRaw = asString(raw.erpTarget);
+  const erpTarget: WebTicketErpTarget | "" =
+    targetRaw === "services" || targetRaw === "customerOrders" ? targetRaw : "";
+  const packagePrice = packagePrices.get(paket.toLowerCase()) ?? 0;
+
+  return {
+    id,
+    antrean: asString(raw.antrean) || id.slice(-6).toUpperCase(),
+    nama: asString(raw.nama) || "Pelanggan Photobooth",
+    nohp: asString(raw.nohp),
+    email: asString(raw.email),
+    ig: asString(raw.ig),
+    lomba: asBoolean(raw.lomba),
+    paket,
+    waktu: asString(raw.waktu),
+    voucher: asString(raw.voucher),
+    status: asString(raw.status) || "Menunggu",
+    tipe: asString(raw.tipe) || "Mandiri",
+    timestamp: Math.max(0, Math.round(asNumber(raw.timestamp))),
+    tambahOrang: Math.max(0, Math.round(asNumber(raw.tambahOrang))),
+    tambahCetak: Math.max(0, Math.round(asNumber(raw.tambahCetak))),
+    ukuranCetak: asString(raw.ukuranCetak) || "2R",
+    pesanAdmin: asString(raw.pesanAdmin),
+    acceptedDeviceId: asString(raw.acceptedDeviceId),
+    boothOpenedAt: Math.max(0, Math.round(asNumber(raw.boothOpenedAt))),
+    completedAt: Math.max(0, Math.round(asNumber(raw.completedAt))),
+    packagePrice,
+    erpEstimatedPrice: Math.max(0, Math.round(asNumber(raw.erpEstimatedPrice))),
+    erpSyncedAt: asString(raw.erpSyncedAt),
+    erpTarget,
+    erpDocId: asString(raw.erpDocId),
+    erpSyncedBy: asString(raw.erpSyncedBy)
+  };
+}
+
+export function isActivePhotoboothStatus(status: string): boolean {
+  const lowered = status.toLowerCase();
+  return lowered === "menunggu" || lowered === "diterima" || lowered === "dipanggil";
+}
+
+export async function fetchPhotoboothBookings(
+  limit = DEFAULT_PHOTOBOOTH_LIMIT
+): Promise<PhotoboothBooking[]> {
+  if (!rtdb) {
+    throw new Error("Realtime Database belum dikonfigurasi. Periksa VITE_FIREBASE_DATABASE_URL.");
+  }
+
+  const pendaftaranRef = ref(rtdb, RTDB_PHOTOBOOTH_PATH);
+  const [snapshot, packagePrices] = await Promise.all([
+    get(query(pendaftaranRef, limitToLast(limit))),
+    fetchPhotoboothPackagePrices()
+  ]);
+
+  if (!snapshot.exists()) return [];
+
+  const rawMap = snapshot.val();
+  if (!isRecord(rawMap)) return [];
+
+  const bookings: PhotoboothBooking[] = [];
+  for (const [key, value] of Object.entries(rawMap)) {
+    const normalized = normalizePhotoboothBooking(key, value, packagePrices);
+    if (normalized) bookings.push(normalized);
+  }
+
+  bookings.sort((a, b) => {
+    if (b.timestamp !== a.timestamp) return b.timestamp - a.timestamp;
+    const scheduleCompare = b.waktu.localeCompare(a.waktu);
+    if (scheduleCompare !== 0) return scheduleCompare;
+    return b.id.localeCompare(a.id);
+  });
+
+  return bookings;
+}
+
+export interface AcceptPhotoboothToOrderInput {
+  actorUid: string;
+  actorName: string;
+  unitPrice: number;
+  pesanAdmin?: string;
+}
+
+export async function acceptPhotoboothBookingToCustomerOrder(
+  booking: PhotoboothBooking,
+  input: AcceptPhotoboothToOrderInput
+): Promise<{ docId: string; alreadyExisted: boolean }> {
+  if (!db) throw new Error("Firestore belum dikonfigurasi.");
+  if (!rtdb) throw new Error("Realtime Database belum dikonfigurasi.");
+
+  const unitPrice = Math.round(input.unitPrice);
+  if (!Number.isSafeInteger(unitPrice) || unitPrice <= 0) {
+    throw new Error("Isi estimasi harga Photobooth (lebih dari Rp 0) sebelum menerima ke Order Pesanan.");
+  }
+
+  const docId = safePhotoboothErpDocId(booking.id);
+  const orderRef = doc(db, "customerOrders", docId);
+
+  let alreadyExisted = false;
+  await runTransaction(db, async (transaction) => {
+    const existing = await transaction.get(orderRef);
+    if (existing.exists()) alreadyExisted = true;
+  });
+
+  if (!alreadyExisted) {
+    const customerName = (booking.nama.trim() || "Pelanggan Photobooth").slice(0, 100);
+    const customerPhone = normalizePhotoboothPhone(booking.nohp);
+    const addonParts: string[] = [];
+    if (booking.ukuranCetak && booking.ukuranCetak !== "2R") addonParts.push(booking.ukuranCetak);
+    if (booking.tambahOrang > 0) addonParts.push(`+${booking.tambahOrang} org`);
+    if (booking.tambahCetak > 0) addonParts.push(`+${booking.tambahCetak} cetak`);
+    if (booking.voucher) addonParts.push(`Voucher ${booking.voucher}`);
+    const addonSuffix = addonParts.length > 0 ? ` (${addonParts.join(", ")})` : "";
+    const productName = `[PB ${booking.antrean}] ${booking.paket}${addonSuffix}`.trim().slice(0, 120);
+
+    await createCustomerOrder(db, {
+      id: docId,
+      initialPaymentId: `pb_init_${docId}`,
+      actorUid: input.actorUid,
+      customerName,
+      customerPhone,
+      productName,
+      quantity: 1,
+      unitPrice,
+      stockMode: "specialOrder",
+      inventoryId: null,
+      downPayment: 0
+    });
+  }
+
+  const nextNote = input.pesanAdmin?.trim() ?? booking.pesanAdmin;
+  const nextStatus = booking.status === "Menunggu" ? "Diterima" : booking.status;
+
+  await update(ref(rtdb, `${RTDB_PHOTOBOOTH_PATH}/${booking.id}`), {
+    status: nextStatus,
+    ...(nextNote ? { pesanAdmin: nextNote.slice(0, 500) } : {}),
+    erpSyncedAt: new Date().toISOString(),
+    erpTarget: "customerOrders",
+    erpDocId: docId,
+    erpSyncedBy: input.actorName.trim().slice(0, 100),
+    erpEstimatedPrice: unitPrice
+  });
+
+  return { docId, alreadyExisted };
+}
+
+export interface UpdatePhotoboothStatusInput {
+  status: string;
+  pesanAdmin: string;
+}
+
+export async function updatePhotoboothBookingStatus(
+  bookingId: string,
+  input: UpdatePhotoboothStatusInput
+): Promise<void> {
+  if (!rtdb) throw new Error("Realtime Database belum dikonfigurasi.");
+
+  const nextStatus = input.status.trim() || "Menunggu";
+  const patch: Record<string, unknown> = {
+    status: nextStatus,
+    pesanAdmin: input.pesanAdmin.trim().slice(0, 500)
+  };
+
+  if (nextStatus === "Selesai") {
+    patch.completedAt = Date.now();
+  }
+
+  await update(ref(rtdb, `${RTDB_PHOTOBOOTH_PATH}/${bookingId}`), patch);
 }

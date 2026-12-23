@@ -283,7 +283,7 @@ function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTa
         </button>
         <button className="quick-card glass-panel" onClick={onManageWebBridge}>
           <span className="quick-icon"><Globe size={19} /></span>
-          <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis dan pesanan dari wawancellcomp.my.id")}</small></span>
+          <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis, pesanan web, dan booking Photobooth")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
       </section>

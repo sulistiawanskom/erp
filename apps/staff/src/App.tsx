@@ -385,7 +385,7 @@ function StaffHome({ name, role, permissions, onSelect }: StaffHomeProps) {
           {(permissions.includes("manageServices") || permissions.includes("manageOrders")) && (
             <button className="quick-card glass-panel" onClick={() => onSelect("webBridge")}>
               <span className="quick-icon"><Globe size={19} /></span>
-              <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis dan pesanan dari wawancellcomp.my.id")}</small></span>
+              <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis, pesanan web, dan booking Photobooth")}</small></span>
               <span className="access-enabled"><i /> {t("Aktif")}</span>
             </button>
           )}

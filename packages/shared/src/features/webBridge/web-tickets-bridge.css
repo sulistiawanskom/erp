@@ -9,6 +9,53 @@
   animation: spin .85s linear infinite;
 }
 
+.web-bridge-source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.web-bridge-source-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(130, 146, 164, .05);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 660;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+
+.web-bridge-source-tab:hover {
+  border-color: rgba(157, 194, 174, .35);
+  color: var(--text);
+}
+
+.web-bridge-source-tab-active {
+  border-color: rgba(157, 194, 174, .45);
+  background: rgba(157, 194, 174, .12);
+  color: var(--text);
+}
+
+.web-bridge-source-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(157, 194, 174, .18);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+
 .web-bridge-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -224,6 +271,51 @@
   font-size: 9px;
 }
 
+.web-ticket-subcontrols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: 49px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.web-ticket-subcontrols .select-input {
+  height: 32px;
+  width: auto;
+  min-width: 140px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.web-ticket-subcontrols .secondary-button {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 10px;
+}
+
+.web-ticket-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.web-ticket-voucher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(197, 149, 72, .35);
+  border-radius: 999px;
+  background: rgba(197, 149, 72, .12);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 660;
+}
+
 @media (max-width: 900px) {
   .web-ticket-controls {
     grid-template-columns: 1fr;
@@ -231,7 +323,8 @@
   }
 
   .web-ticket-body,
-  .web-ticket-footer-note {
+  .web-ticket-footer-note,
+  .web-ticket-subcontrols {
     margin-left: 0;
   }
 
