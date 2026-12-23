@@ -1,0 +1,241 @@
+.web-bridge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.web-bridge-spin {
+  animation: spin .85s linear infinite;
+}
+
+.web-bridge-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.web-bridge-toolbar .guide-search {
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.web-bridge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.web-ticket-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 15px;
+}
+
+.web-ticket-synced {
+  border-color: rgba(157, 194, 174, .28);
+}
+
+.web-ticket-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.web-ticket-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.web-ticket-title-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.web-ticket-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.web-ticket-code {
+  padding: 3px 8px;
+  border: 1px solid rgba(157, 194, 174, .28);
+  border-radius: 7px;
+  color: var(--accent);
+  background: rgba(157, 194, 174, .09);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.web-ticket-kind {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 660;
+}
+
+.web-ticket-synced-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid rgba(157, 194, 174, .32);
+  border-radius: 7px;
+  color: var(--accent);
+  background: rgba(157, 194, 174, .08);
+  font-size: 9px;
+  font-weight: 680;
+}
+
+.web-ticket-subject {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 660;
+  line-height: 1.4;
+}
+
+.web-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.web-ticket-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.web-ticket-meta a:hover {
+  text-decoration: underline;
+}
+
+.web-ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 49px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(130, 146, 164, .03);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.web-ticket-body p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.web-ticket-body strong {
+  color: var(--text);
+}
+
+.web-ticket-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.web-ticket-item-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+}
+
+.web-ticket-attachment {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 640;
+}
+
+.web-ticket-attachment:hover {
+  text-decoration: underline;
+}
+
+.web-ticket-controls {
+  display: grid;
+  grid-template-columns: minmax(140px, .7fr) minmax(180px, 1.3fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-left: 49px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.web-ticket-controls .text-input {
+  height: 36px;
+  font-size: 11px;
+}
+
+.web-ticket-controls .field-label {
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+
+.web-ticket-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.web-ticket-cta-group .primary-button,
+.web-ticket-cta-group .secondary-button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.web-ticket-footer-note {
+  margin-left: 49px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+@media (max-width: 900px) {
+  .web-ticket-controls {
+    grid-template-columns: 1fr;
+    margin-left: 0;
+  }
+
+  .web-ticket-body,
+  .web-ticket-footer-note {
+    margin-left: 0;
+  }
+
+  .web-ticket-cta-group {
+    justify-content: flex-start;
+  }
+}

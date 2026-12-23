@@ -10,6 +10,8 @@ export * from "./features/operations/types";
 export * from "./features/pos/PosWorkspace";
 export * from "./features/profile/AccountProfile";
 export * from "./features/tasks";
+export * from "./features/webBridge/rtdbBridge";
+export * from "./features/webBridge/WebTicketsBridge";
 export * from "./firebase";
 export * from "./types";
 export * from "./ui/LoginPage";

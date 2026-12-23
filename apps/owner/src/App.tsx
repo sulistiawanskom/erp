@@ -12,6 +12,7 @@ import {
   CircleDollarSign,
   ChevronLeft,
   ChevronRight,
+  Globe,
   LayoutDashboard,
   LogOut,
   Plus,
@@ -31,6 +32,7 @@ import {
   OperationsWorkspace,
   PosWorkspace,
   ThemeToggle,
+  WebTicketsBridge,
   useAuth,
   useLanguage
 } from "@wawancellcomp/shared";
@@ -38,7 +40,7 @@ import { EmployeeManagement } from "./features/employees/EmployeeManagement";
 import { AttendanceSettingsPage } from "./features/attendance/AttendanceSettings";
 import { OwnerTasks } from "./features/tasks/OwnerTasks";
 
-type OwnerSection = "overview" | "employees" | "attendance" | "tasks" | "operations" | "pos" | "guide" | "profile";
+type OwnerSection = "overview" | "employees" | "attendance" | "tasks" | "operations" | "pos" | "webBridge" | "guide" | "profile";
 
 export default function App() {
   const { user, profile, loading, logout, error, demoAudience } = useAuth();
@@ -86,6 +88,7 @@ export default function App() {
     { id: "tasks" as const, label: "Manajemen tugas", icon: ClipboardList },
     { id: "operations" as const, label: "Operasional", icon: Boxes },
     { id: "pos" as const, label: "POS", icon: ShoppingCart },
+    { id: "webBridge" as const, label: "Order Web", icon: Globe },
     { id: "guide" as const, label: "Panduan & istilah", icon: BookOpen },
     { id: "profile" as const, label: "Profil saya", icon: UserRound }
   ];
@@ -96,6 +99,7 @@ export default function App() {
     tasks: t("Manajemen tugas"),
     operations: t("Modul operasional"),
     pos: t("POS"),
+    webBridge: t("Order Web"),
     guide: t("Panduan & istilah"),
     profile: t("Profil saya")
   };
@@ -171,6 +175,7 @@ export default function App() {
               onManageTasks={() => setSection("tasks")}
               onManageOperations={() => setSection("operations")}
               onManagePos={() => setSection("pos")}
+              onManageWebBridge={() => setSection("webBridge")}
             />
           ) : section === "employees" ? (
             <EmployeeManagement ownerUid={user.uid} />
@@ -184,6 +189,15 @@ export default function App() {
               actorName={profile.name || "Owner"}
               owner
               onOpenStock={() => setSection("operations")}
+              onBack={() => setSection("overview")}
+            />
+          ) : section === "webBridge" ? (
+            <WebTicketsBridge
+              actorUid={user.uid}
+              actorName={profile.name || "Owner"}
+              owner
+              onOpenServices={() => setSection("operations")}
+              onOpenOrders={() => setSection("operations")}
               onBack={() => setSection("overview")}
             />
           ) : section === "guide" ? (
@@ -204,9 +218,10 @@ interface OwnerOverviewProps {
   onManageTasks: () => void;
   onManageOperations: () => void;
   onManagePos: () => void;
+  onManageWebBridge: () => void;
 }
 
-function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTasks, onManageOperations, onManagePos }: OwnerOverviewProps) {
+function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTasks, onManageOperations, onManagePos, onManageWebBridge }: OwnerOverviewProps) {
   const { language, t } = useLanguage();
   const hour = new Date().getHours();
   const greeting = language === "en"
@@ -264,6 +279,11 @@ function OwnerOverview({ name, onManageEmployees, onManageAttendance, onManageTa
         <button className="quick-card glass-panel" onClick={onManagePos}>
           <span className="quick-icon"><ShoppingCart size={19} /></span>
           <span><strong>{t("POS")}</strong><small>{t("Kasir cepat terhubung ke Kelola Stok dan Faktur")}</small></span>
+          <ArrowUpRight size={16} className="quick-arrow" />
+        </button>
+        <button className="quick-card glass-panel" onClick={onManageWebBridge}>
+          <span className="quick-icon"><Globe size={19} /></span>
+          <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis dan pesanan dari wawancellcomp.my.id")}</small></span>
           <ArrowUpRight size={16} className="quick-arrow" />
         </button>
       </section>

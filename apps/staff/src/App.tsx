@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  Globe,
   LayoutDashboard,
   LogOut,
   PackageOpen,
@@ -32,6 +33,7 @@ import {
   STAFF_PERMISSIONS,
   ThemeToggle,
   LanguageToggle,
+  WebTicketsBridge,
   useAuth,
   useLanguage,
   type StaffPermission,
@@ -42,7 +44,7 @@ import { useAttendance } from "./features/attendance/useAttendance";
 import { InvoiceWorkspace } from "./features/invoices/InvoiceWorkspace";
 import { StaffTasks } from "./features/tasks/StaffTasks";
 
-type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | "invoices" | "pos" | null;
+type StaffView = StaffPermission | "attendance" | "tasks" | "guide" | "profile" | "invoices" | "pos" | "webBridge" | null;
 
 const permissionIcons = {
   viewCash: CircleDollarSign,
@@ -101,6 +103,7 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
   const availablePermissions = STAFF_PERMISSIONS.filter((permission) => permissions[permission] === true);
   const visiblePermissions = availablePermissions.filter((permission) => !(permission === "inputCash" && permissions.viewCash));
   const canAccessPos = permissions.manageStock || permissions.manageOrders || permissions.managePurchases;
+  const canAccessWebBridge = permissions.manageServices || permissions.manageOrders;
 
   useEffect(() => {
     localStorage.setItem("wawancellcomp-staff-sidebar-collapsed", String(sidebarCollapsed));
@@ -115,6 +118,7 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
       && activeView !== "profile"
       && activeView !== "invoices"
       && activeView !== "pos"
+      && activeView !== "webBridge"
       && !availablePermissions.includes(activeView)
     ) {
       setActiveView(null);
@@ -125,7 +129,10 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
     if (activeView === "pos" && !canAccessPos) {
       setActiveView(null);
     }
-  }, [activeView, availablePermissions.join("|"), permissions.manageOrders, canAccessPos]);
+    if (activeView === "webBridge" && !canAccessWebBridge) {
+      setActiveView(null);
+    }
+  }, [activeView, availablePermissions.join("|"), permissions.manageOrders, canAccessPos, canAccessWebBridge]);
 
   useEffect(() => {
     if (
@@ -157,9 +164,11 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
               ? t("Faktur")
               : activeView === "pos"
                 ? t("POS")
-                : activeView
-                  ? t(PERMISSION_LABELS[activeView])
-                  : t("Beranda");
+                : activeView === "webBridge"
+                  ? t("Order Web")
+                  : activeView
+                    ? t(PERMISSION_LABELS[activeView])
+                    : t("Beranda");
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "app-shell-collapsed" : ""}`}>
@@ -213,6 +222,15 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
               onClick={() => setActiveView("pos")}
             >
               <ShoppingCart size={18} /><span>{t("POS")}</span>
+            </button>
+          )}
+          {canAccessWebBridge && (
+            <button
+              className={`nav-link ${activeView === "webBridge" ? "nav-link-active" : ""}`}
+              title={sidebarCollapsed ? t("Order Web") : undefined}
+              onClick={() => setActiveView("webBridge")}
+            >
+              <Globe size={18} /><span>{t("Order Web")}</span>
             </button>
           )}
           {permissions.manageOrders && (
@@ -294,6 +312,17 @@ function StaffWorkspace({ authUser, profile, onLogout }: StaffWorkspaceProps) {
                 onOpenInvoices={permissions.manageOrders ? () => setActiveView("invoices") : undefined}
               />
             ) : null
+          ) : activeView === "webBridge" ? (
+            canAccessWebBridge ? (
+              <WebTicketsBridge
+                actorUid={staffUid}
+                actorName={staffName}
+                permissions={permissions}
+                onBack={() => setActiveView(null)}
+                onOpenServices={permissions.manageServices ? () => setActiveView("manageServices") : undefined}
+                onOpenOrders={permissions.manageOrders ? () => setActiveView("manageOrders") : undefined}
+              />
+            ) : null
           ) : activeView === "guide" ? (
             <GuidePage audience="staff" />
           ) : activeView ? (
@@ -350,6 +379,13 @@ function StaffHome({ name, role, permissions, onSelect }: StaffHomeProps) {
             <button className="quick-card glass-panel" onClick={() => onSelect("pos")}>
               <span className="quick-icon"><ShoppingCart size={19} /></span>
               <span><strong>{t("POS")}</strong><small>{t("Kasir cepat terhubung ke Kelola Stok dan Faktur")}</small></span>
+              <span className="access-enabled"><i /> {t("Aktif")}</span>
+            </button>
+          )}
+          {(permissions.includes("manageServices") || permissions.includes("manageOrders")) && (
+            <button className="quick-card glass-panel" onClick={() => onSelect("webBridge")}>
+              <span className="quick-icon"><Globe size={19} /></span>
+              <span><strong>{t("Order Web")}</strong><small>{t("Tarik tiket servis dan pesanan dari wawancellcomp.my.id")}</small></span>
               <span className="access-enabled"><i /> {t("Aktif")}</span>
             </button>
           )}
